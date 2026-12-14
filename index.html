@@ -1,0 +1,2081 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#12151E" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>cult.veg OS PRO — Fast Mobile Gym & Veg Nutrition Studio</title>
+
+  <!-- Fonts: Inter & Plus Jakarta Sans (non-blocking swap) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js loaded with defer so boot is never blocked -->
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* 60 FPS GPU-Friendly Design Tokens (No heavy backdrop-filter blurs) */
+    :root {
+      --bg-canvas: #F4F6FA;
+      --bg-card: #FFFFFF;
+      --bg-card-alt: #F1F5F9;
+      --border-subtle: rgba(15, 23, 42, 0.09);
+      --text-primary: #0F172A;
+      --text-secondary: #64748B;
+      --hero-bg: #12151E;
+      --cult-grad: linear-gradient(135deg, #FF3278 0%, #FF6B35 100%);
+      --emerald-grad: linear-gradient(135deg, #00C896 0%, #059669 100%);
+      --nav-bg: #FFFFFF;
+    }
+
+    body.dark-studio {
+      --bg-canvas: #0B0E14;
+      --bg-card: #161B26;
+      --bg-card-alt: #1E2534;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --text-primary: #F8FAFC;
+      --text-secondary: #94A3B8;
+      --hero-bg: #090C12;
+      --nav-bg: #161B26;
+    }
+
+    html, body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4, .font-display { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; }
+
+    .cult-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      contain: content;
+    }
+
+    .cult-card-alt {
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+    }
+
+    .cult-hero {
+      background: linear-gradient(135deg, #1B1F2E 0%, var(--hero-bg) 100%);
+      color: #FFFFFF;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 8px 20px rgba(18, 21, 30, 0.22);
+    }
+
+    .btn-cult {
+      background: var(--cult-grad);
+      color: #FFFFFF;
+      font-weight: 700;
+      border-radius: 14px;
+      box-shadow: 0 4px 14px rgba(255, 50, 120, 0.28);
+      transition: transform 0.12s ease;
+    }
+    .btn-cult:active { transform: scale(0.98); }
+
+    .btn-emerald {
+      background: var(--emerald-grad);
+      color: #FFFFFF;
+      font-weight: 700;
+      border-radius: 14px;
+      transition: transform 0.12s ease;
+    }
+    .btn-emerald:active { transform: scale(0.98); }
+
+    .text-muted { color: var(--text-secondary); }
+
+    .input-cult {
+      background: var(--bg-card-alt);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 0.55rem 0.8rem;
+      font-size: 0.85rem;
+      width: 100%;
+      outline: none;
+    }
+    .input-cult:focus { border-color: #FF3278; }
+
+    /* Solid fast sticky header & bottom nav (zero blur lag on mobile) */
+    .sticky-header {
+      background: var(--nav-bg);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .bottom-nav {
+      background: var(--nav-bg);
+      border-top: 1px solid var(--border-subtle);
+      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.05);
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .modal-backdrop { background: rgba(8, 11, 18, 0.72); }
+
+    .set-done-row {
+      background: rgba(0, 200, 150, 0.13) !important;
+      border-color: rgba(0, 200, 150, 0.45) !important;
+    }
+
+    /* Ultra-lightweight Photo Hero & Thumbnail styles */
+    .photo-hero {
+      position: relative;
+      overflow: hidden;
+      border-radius: 20px;
+      background-color: #12151E;
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      contain: layout paint;
+    }
+    .photo-hero-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.40;
+    }
+    .photo-hero-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(12, 15, 24, 0.90) 0%, rgba(18, 21, 30, 0.65) 60%, rgba(255, 50, 120, 0.25) 100%);
+    }
+    .photo-thumb {
+      object-fit: cover;
+      background-color: #1E2534;
+    }
+    .img-fallback {
+      opacity: 0.15 !important;
+      background: linear-gradient(135deg, #1E2534, #FF3278);
+    }
+  </style>
+<style>
+/* Styles for the starter page. They only apply to its own classes. */
+.hello-page {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: #f5f2ed;
+  color: #1b1817;
+}
+
+.hello-card {
+  max-width: 28rem;
+  margin: 1.5rem;
+  padding: 2rem;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
+}
+
+.hello-card h1 {
+  margin-top: 0;
+  color: #c2560c;
+}
+
+.hello-card button {
+  padding: 0.6rem 1.2rem;
+  border: 0;
+  border-radius: 8px;
+  background: #fe9615;
+  color: #1b1817;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+</style>
+</head>
+<body class="min-h-screen">
+
+  <!-- ==================== 1-TIME PERSISTENT LOGIN SCREEN ==================== -->
+  <div id="loginScreen" class="hidden min-h-screen flex items-center justify-center p-4" style="background: #0B0E14;">
+    <div class="w-full max-w-md rounded-3xl p-6 text-white space-y-5 shadow-2xl" style="background: #161B26; border: 1px solid rgba(255,255,255,0.09);">
+      <div class="text-center space-y-1.5">
+        <div class="w-14 h-14 mx-auto rounded-2xl flex items-center justify-center font-display font-extrabold text-xl" style="background: var(--cult-grad);">CV</div>
+        <h1 class="font-display font-extrabold text-2xl">cult.<span style="color:#FF3278;">veg</span> <span class="text-xs px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-400 align-middle">OS PRO</span></h1>
+        <p class="text-xs text-slate-400">One-Time Setup • Stays Logged In Permanently</p>
+      </div>
+
+      <form onsubmit="handleLoginSubmit(event)" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-[11px] font-bold text-slate-400">Your Name *</label>
+            <input type="text" id="lName" placeholder="e.g. Aarav Patel" required class="w-full mt-1 px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-white outline-none focus:border-pink-500" />
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-400">Goal Mode</label>
+            <select id="lGoal" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-[#1E2534] border border-white/10 text-sm text-white outline-none focus:border-pink-500">
+              <option value="fat_loss">Fat Loss (-500)</option>
+              <option value="maintenance">Maintenance (0)</option>
+              <option value="lean_gain">Lean Gain (+250)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="text-[11px] font-bold text-slate-400">Weight (kg)</label>
+            <input type="number" step="0.1" id="lWeight" value="75" required class="w-full mt-1 px-2.5 py-2 rounded-xl bg-white/5 border border-white/10 text-sm text-white outline-none focus:border-pink-500" />
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-400">Target (kg)</label>
+            <input type="number" step="0.1" id="lTarget" value="68" required class="w-full mt-1 px-2.5 py-2 rounded-xl bg-white/5 border border-white/10 text-sm text-white outline-none focus:border-pink-500" />
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-400">Height (cm)</label>
+            <input type="number" id="lHeight" value="173" required class="w-full mt-1 px-2.5 py-2 rounded-xl bg-white/5 border border-white/10 text-sm text-white outline-none focus:border-pink-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-[11px] font-bold text-slate-400">Age</label>
+            <input type="number" id="lAge" value="27" required class="w-full mt-1 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-sm text-white outline-none focus:border-pink-500" />
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-400">Gender</label>
+            <select id="lGender" class="w-full mt-1 px-3 py-2 rounded-xl bg-[#1E2534] border border-white/10 text-sm text-white outline-none focus:border-pink-500">
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3.5 btn-cult text-sm tracking-wide">⚡ Login & Launch Workout Studio</button>
+      </form>
+
+      <div class="pt-2 border-t border-white/10 text-center">
+        <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 cursor-pointer">
+          📂 Restore from Backup JSON
+          <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div id="appShell" class="hidden pb-24">
+    <!-- STICKY TOP BAR -->
+    <header class="sticky-header sticky top-0 z-40 px-3 py-2.5">
+      <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button onclick="openDrawer()" aria-label="Menu" class="w-9 h-9 rounded-xl cult-card-alt flex items-center justify-center font-bold text-base">☰</button>
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-xl flex items-center justify-center text-white font-display font-extrabold text-xs" style="background: var(--cult-grad);">CV</div>
+            <div>
+              <h1 class="font-display font-extrabold text-sm leading-tight">cult.<span style="color:#FF3278;">veg</span></h1>
+              <p id="headerUser" class="text-[10px] text-muted font-semibold truncate max-w-[110px] sm:max-w-[200px]">Athlete</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <!-- LIVE AUTO-SAVE PILL -->
+          <button onclick="forceManualSave()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold" title="Tap to force save">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span id="saveStatusText">Saved</span>
+          </button>
+          <!-- Reminders -->
+          <button onclick="openRemindersModal()" class="relative w-9 h-9 rounded-xl cult-card-alt flex items-center justify-center text-sm" title="Reminders">
+            🔔<span id="bellBadge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full text-white text-[9px] font-bold flex items-center justify-center" style="background:#FF3278;">0</span>
+          </button>
+          <!-- Theme -->
+          <button onclick="toggleTheme()" id="themeToggleBtn" class="w-9 h-9 rounded-xl cult-card-alt flex items-center justify-center text-sm" title="Toggle Dark/Light">🌙</button>
+          <!-- Profile -->
+          <button onclick="openAccountModal()" class="w-9 h-9 rounded-xl cult-card-alt flex items-center justify-center text-sm" title="Profile & Storage">👤</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- SLIDE-OUT DRAWER -->
+    <div id="modulesDrawer" class="fixed inset-0 z-50 hidden">
+      <div class="modal-backdrop absolute inset-0" onclick="closeDrawer()"></div>
+      <aside class="relative w-72 max-w-[85vw] h-full flex flex-col shadow-2xl" style="background: var(--bg-card); border-right: 1px solid var(--border-subtle);">
+        <div class="p-4 flex items-center justify-between text-white" style="background: var(--hero-bg);">
+          <div>
+            <h2 class="font-display font-extrabold text-sm">All OS Modules</h2>
+            <p class="text-[11px] text-slate-400">Fast Mobile Edition</p>
+          </div>
+          <button onclick="closeDrawer()" class="w-8 h-8 rounded-lg bg-white/10 text-white font-bold">✕</button>
+        </div>
+        <div id="drawerContent" class="flex-1 overflow-y-auto p-3 space-y-4"></div>
+        <div class="p-3 border-t flex gap-2" style="border-color: var(--border-subtle);">
+          <button onclick="closeDrawer(); openAccountModal();" class="flex-1 py-2 rounded-xl cult-card-alt text-xs font-bold">Profile</button>
+          <button onclick="closeDrawer(); exportJSON();" class="flex-1 py-2 rounded-xl btn-cult text-xs">Backup JSON</button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- MAIN LAZY-RENDERED CONTENT -->
+    <main id="mainContent" class="max-w-5xl mx-auto px-3 sm:px-5 pt-3.5 pb-6 space-y-4"></main>
+
+    <!-- FLOATING CIRCULAR REST TIMER -->
+    <div id="floatingRestBar" class="hidden fixed bottom-20 left-3 right-3 sm:left-auto sm:right-6 sm:w-80 z-40 rounded-2xl p-3 shadow-2xl flex items-center justify-between gap-2 text-white" style="background: #12151E; border: 1px solid rgba(255,50,120,0.5);">
+      <div class="flex items-center gap-2.5">
+        <div class="relative w-11 h-11 flex items-center justify-center shrink-0">
+          <svg class="w-11 h-11 -rotate-90" viewBox="0 0 44 44">
+            <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="4"></circle>
+            <circle id="restRingCircle" cx="22" cy="22" r="18" fill="none" stroke="#FF3278" stroke-width="4" stroke-dasharray="113.1" stroke-dashoffset="0" stroke-linecap="round"></circle>
+          </svg>
+          <span id="restTimeText" class="absolute text-[11px] font-extrabold">60s</span>
+        </div>
+        <div>
+          <p class="text-[10px] font-bold uppercase text-pink-400">Rest Timer</p>
+          <p class="text-[11px] text-slate-300">Breathe &amp; recover</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1">
+        <button onclick="adjustRestTimer(-15)" class="px-2 py-1.5 rounded-lg bg-white/10 text-[11px] font-bold">-15s</button>
+        <button onclick="adjustRestTimer(15)" class="px-2 py-1.5 rounded-lg bg-white/10 text-[11px] font-bold">+15s</button>
+        <button onclick="skipRestTimer()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold" style="background: var(--cult-grad);">Skip</button>
+      </div>
+    </div>
+
+    <!-- FIXED 5-HUB BOTTOM NAV -->
+    <nav class="bottom-nav fixed bottom-0 left-0 right-0 z-40 px-2 py-1.5">
+      <div class="max-w-xl mx-auto grid grid-cols-5 gap-1">
+        <button onclick="switchHub('home')" data-hub="home" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl">
+          <span class="text-lg leading-none mb-0.5">🏠</span><span class="text-[10px] font-bold">Home</span>
+        </button>
+        <button onclick="switchHub('workout')" data-hub="workout" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl">
+          <span class="text-lg leading-none mb-0.5">🏋️</span><span class="text-[10px] font-bold">Workout</span>
+        </button>
+        <button onclick="switchHub('diet')" data-hub="diet" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl">
+          <span class="text-lg leading-none mb-0.5">🥗</span><span class="text-[10px] font-bold">Diet</span>
+        </button>
+        <button onclick="switchHub('pantry')" data-hub="pantry" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl">
+          <span class="text-lg leading-none mb-0.5">🛒</span><span class="text-[10px] font-bold">Pantry</span>
+        </button>
+        <button onclick="switchHub('labs')" data-hub="labs" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl">
+          <span class="text-lg leading-none mb-0.5">🧬</span><span class="text-[10px] font-bold">Labs</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ==================== ACCOUNT & STORAGE HEALTH MODAL ==================== -->
+  <div id="accountModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+    <div class="modal-backdrop absolute inset-0" onclick="closeAccountModal()"></div>
+    <div class="relative cult-card w-full max-w-md max-h-[90vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="font-display font-extrabold text-lg">Profile &amp; Storage Health</h2>
+          <p class="text-xs text-muted">3-Layer Persistent Session</p>
+        </div>
+        <button onclick="closeAccountModal()" class="w-8 h-8 rounded-xl cult-card-alt font-bold">✕</button>
+      </div>
+
+      <div id="storageHealthBox" class="p-3.5 rounded-2xl cult-card-alt space-y-1.5 text-xs"></div>
+
+      <form onsubmit="saveProfileEdits(event)" class="space-y-2.5">
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="text-[10px] font-bold text-muted">Name</label><input type="text" id="aName" class="input-cult" required /></div>
+          <div>
+            <label class="text-[10px] font-bold text-muted">Goal</label>
+            <select id="aGoal" class="input-cult">
+              <option value="fat_loss">Fat Loss</option>
+              <option value="maintenance">Maintain</option>
+              <option value="lean_gain">Lean Gain</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div><label class="text-[10px] font-bold text-muted">Age</label><input type="number" id="aAge" class="input-cult" required /></div>
+          <div><label class="text-[10px] font-bold text-muted">Height (cm)</label><input type="number" id="aHeight" class="input-cult" required /></div>
+          <div><label class="text-[10px] font-bold text-muted">Gender</label><select id="aGender" class="input-cult"><option value="male">Male</option><option value="female">Female</option></select></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="text-[10px] font-bold text-muted">Start Weight (kg)</label><input type="number" step="0.1" id="aStartW" class="input-cult" required /></div>
+          <div><label class="text-[10px] font-bold text-muted">Target Weight (kg)</label><input type="number" step="0.1" id="aTargetW" class="input-cult" required /></div>
+        </div>
+        <button type="submit" class="w-full py-2.5 btn-emerald text-xs">Save Profile</button>
+      </form>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="exportJSON()" class="py-2.5 rounded-xl cult-card-alt text-xs font-bold">Export JSON</button>
+        <label class="py-2.5 rounded-xl cult-card-alt text-xs font-bold text-center cursor-pointer">
+          Import JSON<input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+        </label>
+      </div>
+
+      <div id="signOutBox" class="pt-2 border-t" style="border-color: var(--border-subtle);">
+        <button onclick="askSignOut()" class="w-full py-2.5 rounded-xl bg-rose-500/15 text-rose-500 text-xs font-bold">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FINISH WORKOUT MODAL ==================== -->
+  <div id="finishWorkoutModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+    <div class="modal-backdrop absolute inset-0" onclick="closeFinishModal()"></div>
+    <div class="relative cult-hero w-full max-w-md p-6 space-y-4">
+      <div class="text-center space-y-1">
+        <div class="w-12 h-12 mx-auto rounded-2xl flex items-center justify-center text-2xl mb-1" style="background: var(--cult-grad);">🏆</div>
+        <h2 class="font-display font-extrabold text-xl">Session Crushed!</h2>
+        <p id="finSplitName" class="text-xs text-slate-300">Push A Strength</p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 text-center">
+        <div class="p-3 rounded-2xl bg-white/5 border border-white/10"><p class="text-[10px] uppercase font-bold text-slate-400">Duration</p><p id="finDur" class="font-display font-extrabold text-lg">00:00</p></div>
+        <div class="p-3 rounded-2xl bg-white/5 border border-white/10"><p class="text-[10px] uppercase font-bold text-slate-400">Total Volume</p><p id="finVol" class="font-display font-extrabold text-lg text-emerald-400">0 kg</p></div>
+        <div class="p-3 rounded-2xl bg-white/5 border border-white/10"><p class="text-[10px] uppercase font-bold text-slate-400">Sets Done</p><p id="finSets" class="font-display font-extrabold text-lg">0</p></div>
+        <div class="p-3 rounded-2xl bg-white/5 border border-white/10"><p class="text-[10px] uppercase font-bold text-slate-400">Est. Burn</p><p id="finKcal" class="font-display font-extrabold text-lg text-amber-400">0 kcal</p></div>
+      </div>
+      <div id="finPRBox" class="hidden p-3 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-xs text-amber-300 font-semibold text-center"></div>
+      <button onclick="confirmSaveWorkout()" class="w-full py-3 btn-cult text-sm">Save to History &amp; Sync</button>
+    </div>
+  </div>
+
+  <!-- ==================== REMINDERS MODAL ==================== -->
+  <div id="remindersModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+    <div class="modal-backdrop absolute inset-0" onclick="closeRemindersModal()"></div>
+    <div class="relative cult-card w-full max-w-md p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="font-display font-extrabold text-base">Smart Auto-Reminders</h2>
+        <button onclick="closeRemindersModal()" class="w-8 h-8 rounded-xl cult-card-alt font-bold">✕</button>
+      </div>
+      <div id="remindersList" class="space-y-2 max-h-80 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- ==================== PHOTO & FORM CUE MODAL ==================== -->
+  <div id="photoPreviewModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+    <div class="modal-backdrop absolute inset-0" onclick="closePhotoModal()"></div>
+    <div class="relative cult-card w-full max-w-md overflow-hidden shadow-2xl">
+      <div class="relative h-52 bg-slate-900">
+        <img id="pmImg" src="" alt="Preview" decoding="async" onerror="this.onerror=null;this.classList.add('img-fallback')" class="w-full h-full object-cover" />
+        <button onclick="closePhotoModal()" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/70 text-white font-bold">✕</button>
+        <span id="pmBadge" class="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase text-white" style="background: var(--cult-grad);">Muscle</span>
+      </div>
+      <div class="p-4 space-y-1.5">
+        <h3 id="pmTitle" class="font-display font-extrabold text-base">Exercise</h3>
+        <p id="pmDesc" class="text-xs text-muted leading-relaxed"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastBox" class="fixed top-16 right-3 z-50 space-y-2 pointer-events-none"></div>
+
+  <script>
+    /*************************************************************************
+     * 1. ANTI-HANG 3-LAYER PERSISTENCE ENGINE (DEBOUNCED 400ms)
+     *************************************************************************/
+    const DATA_KEY = 'cultfit_veg_os_data_v9';
+    const COOKIE_NAME = 'cultfit_os_tok';
+    const IDB_NAME = 'CultFitVegOS_FastDB';
+    const IDB_STORE = 'state';
+
+    let storageHealth = { localStorage: false, indexedDB: false, cookie: false, lastSaved: null };
+    let saveDebounceTimer = null;
+
+    function openIDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject('No IDB');
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(IDB_STORE)) req.result.createObjectStore(IDB_STORE); };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function idbSet(key, val) {
+      openIDB().then(db => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(val, key);
+        tx.oncomplete = () => { storageHealth.indexedDB = true; };
+      }).catch(() => {});
+    }
+
+    function idbGet(key) {
+      return openIDB().then(db => new Promise(res => {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get(key);
+        req.onsuccess = () => { storageHealth.indexedDB = true; res(req.result || null); };
+        req.onerror = () => res(null);
+      })).catch(() => null);
+    }
+
+    // Tiny <200-byte cookie ONLY for session recovery (never full JSON)
+    function setTinyCookie(name, loggedIn) {
+      try {
+        const tok = encodeURIComponent(JSON.stringify({ n: String(name || 'Athlete').slice(0, 24), l: loggedIn ? 1 : 0 }));
+        document.cookie = `${COOKIE_NAME}=${tok}; max-age=31536000; path=/; SameSite=Lax`;
+        storageHealth.cookie = true;
+      } catch {}
+    }
+
+    function getTinyCookie() {
+      try {
+        const m = document.cookie.split('; ').find(r => r.startsWith(COOKIE_NAME + '='));
+        if (!m) return null;
+        storageHealth.cookie = true;
+        return JSON.parse(decodeURIComponent(m.split('=')[1]));
+      } catch { return null; }
+    }
+
+    function clearTinyCookie() {
+      document.cookie = `${COOKIE_NAME}=; max-age=0; path=/; SameSite=Lax`;
+    }
+
+    /*************************************************************************
+     * 2. ULTRA-LIGHTWEIGHT COMPRESSED PHOTO CATALOG (w=180 thumbs, w=600 heroes)
+     *************************************************************************/
+    const IMG_H = '?auto=format&fit=crop&w=600&q=60';
+    const IMG_T = '?auto=format&fit=crop&w=180&q=55';
+
+    const PHOTOS = {
+      homeHero: 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd' + IMG_H,
+      pushHero: 'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e' + IMG_H,
+      pullHero: 'https://images.unsplash.com/photo-1598971639058-fab3c3109a00' + IMG_H,
+      legsHero: 'https://images.unsplash.com/photo-1574680096145-d05b474e2155' + IMG_H,
+      yogaHero: 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b' + IMG_H,
+      dietHero: 'https://images.unsplash.com/photo-1585937421612-70a008356fbe' + IMG_H,
+      pantryHero: 'https://images.unsplash.com/photo-1542838132-92c53300491e' + IMG_H,
+      labsHero: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d' + IMG_H,
+      suppsHero: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae' + IMG_H,
+
+      // Thumbnails (~10-18 KB each)
+      push: 'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e' + IMG_T,
+      pull: 'https://images.unsplash.com/photo-1598971639058-fab3c3109a00' + IMG_T,
+      legs: 'https://images.unsplash.com/photo-1574680096145-d05b474e2155' + IMG_T,
+      dumbbells: 'https://images.unsplash.com/photo-1583454110551-21f2fa2afe61' + IMG_T,
+      cable: 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438' + IMG_T,
+      core: 'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b' + IMG_T,
+      yoga: 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b' + IMG_T,
+      cardio: 'https://images.unsplash.com/photo-1538805060514-97d9cc17730c' + IMG_T,
+      hydration: 'https://images.unsplash.com/photo-1548839140-29a749e1cf4d' + IMG_T,
+      steps: 'https://images.unsplash.com/photo-1476480862126-209bfaa8edc8' + IMG_T,
+      breakfast: 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc' + IMG_T,
+      paneer: 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7' + IMG_T,
+      dal: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d' + IMG_T,
+      smoothie: 'https://images.unsplash.com/photo-1553530666-ba11a7da3888' + IMG_T,
+      coffee: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93' + IMG_T,
+      snack: 'https://images.unsplash.com/photo-1601050690597-df0568f70950' + IMG_T,
+      lentils: 'https://images.unsplash.com/photo-1586201375761-83865001e31c' + IMG_T,
+      veggies: 'https://images.unsplash.com/photo-1540420773420-3366772f4999' + IMG_T,
+      nuts: 'https://images.unsplash.com/photo-1508061253366-f7da158b6d46' + IMG_T,
+      dairy: 'https://images.unsplash.com/photo-1550583724-b2692b85b150' + IMG_T,
+      supps: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae' + IMG_T
+    };
+
+    function getDayHeroPhoto(dayId) {
+      if (dayId === 'mon' || dayId === 'thu') return PHOTOS.pushHero;
+      if (dayId === 'tue' || dayId === 'fri') return PHOTOS.pullHero;
+      if (dayId === 'wed' || dayId === 'sat') return PHOTOS.legsHero;
+      return PHOTOS.yogaHero;
+    }
+
+    function getExercisePhoto(ex) {
+      const m = (ex.muscle || '').toLowerCase(), e = (ex.equip || '').toLowerCase();
+      if (m.includes('chest') || m.includes('tricep')) return e.includes('cable') ? PHOTOS.cable : PHOTOS.push;
+      if (m.includes('lat') || m.includes('back') || m.includes('bicep') || m.includes('delt') || m.includes('arm')) return e.includes('dumbbell') ? PHOTOS.dumbbells : PHOTOS.pull;
+      if (m.includes('quad') || m.includes('ham') || m.includes('glute') || m.includes('calf') || m.includes('leg')) return PHOTOS.legs;
+      if (m.includes('core')) return PHOTOS.core;
+      if (m.includes('mobility')) return PHOTOS.yoga;
+      if (m.includes('cardio')) return PHOTOS.cardio;
+      return PHOTOS.dumbbells;
+    }
+
+    function getSlotPhoto(slotKey) {
+      const map = { earlyMorning: PHOTOS.coffee, breakfast: PHOTOS.breakfast, midMorning: PHOTOS.smoothie, lunch: PHOTOS.dal, eveningSnack: PHOTOS.snack, dinner: PHOTOS.paneer };
+      return map[slotKey] || PHOTOS.dal;
+    }
+
+    function openPhotoModal(url, title, badge, desc) {
+      const img = document.getElementById('pmImg');
+      img.classList.remove('img-fallback');
+      img.src = url.replace('w=180&q=55', 'w=600&q=60');
+      document.getElementById('pmTitle').textContent = title;
+      document.getElementById('pmBadge').textContent = badge;
+      document.getElementById('pmDesc').textContent = desc;
+      document.getElementById('photoPreviewModal').classList.remove('hidden');
+    }
+    function closePhotoModal() { document.getElementById('photoPreviewModal').classList.add('hidden'); }
+
+    /*************************************************************************
+     * 3. CORE DATA (6-DAY GYM PPL, HOME, DIET, PANTRY, LABS)
+     *************************************************************************/
+    const PPL_DAYS = [
+      { id: 'mon', short: 'MON', split: 'Push A Strength', muscles: 'Chest • Shoulders • Triceps', dur: '55m', kcal: 360 },
+      { id: 'tue', short: 'TUE', split: 'Pull A Strength', muscles: 'Back • Rear Delts • Biceps', dur: '55m', kcal: 350 },
+      { id: 'wed', short: 'WED', split: 'Legs A Quads', muscles: 'Quads • Hamstrings • Calves', dur: '60m', kcal: 420 },
+      { id: 'thu', short: 'THU', split: 'Push B Hypertrophy', muscles: 'Upper Chest • Delts • Arms', dur: '50m', kcal: 330 },
+      { id: 'fri', short: 'FRI', split: 'Pull B Hypertrophy', muscles: 'Lats • Mid-Back • Biceps', dur: '50m', kcal: 330 },
+      { id: 'sat', short: 'SAT', split: 'Legs B Glutes/Hams', muscles: 'Glutes • Hams • Core', dur: '55m', kcal: 390 },
+      { id: 'sun', short: 'SUN', split: 'Active Recovery', muscles: 'Mobility • 8.5k Steps • Yoga', dur: '30m', kcal: 160 }
+    ];
+
+    const GYM_EXERCISES = {
+      mon: [
+        { id: 'g1', name: 'Flat Barbell Bench Press', muscle: 'Chest', equip: 'Barbell', sets: 4, reps: '6-8', rest: 120, cue: 'Retract shoulder blades, lower bar to mid-chest, drive feet into floor.' },
+        { id: 'g2', name: 'Incline Dumbbell Press', muscle: 'Upper Chest', equip: 'Dumbbell', sets: 3, reps: '8-10', rest: 90, cue: '30° bench. Lower DBs with 45° elbow angle for deep chest stretch.' },
+        { id: 'g3', name: 'Overhead Barbell / DB Press', muscle: 'Shoulders', equip: 'Barbell', sets: 3, reps: '8-10', rest: 90, cue: 'Brace core & glutes tight. Press straight overhead.' },
+        { id: 'g4', name: 'Cable Lateral Raises', muscle: 'Side Delts', equip: 'Cable', sets: 3, reps: '12-15', rest: 60, cue: 'Lead with elbows, raise to shoulder height with controlled negative.' },
+        { id: 'g5', name: 'Cable Rope Tricep Pushdown', muscle: 'Triceps', equip: 'Cable', sets: 3, reps: '12-15', rest: 60, cue: 'Pin elbows to ribs, spread rope apart at bottom.' },
+        { id: 'g6', name: 'Overhead Cable Tricep Ext', muscle: 'Triceps', equip: 'Cable', sets: 3, reps: '12-15', rest: 60, cue: 'Keep elbows locked in place to target long head.' }
+      ],
+      tue: [
+        { id: 'g7', name: 'Wide-Grip Lat Pulldown', muscle: 'Lats', equip: 'Cable', sets: 4, reps: '8-10', rest: 90, cue: 'Pull elbows down toward hips, pause at upper chest.' },
+        { id: 'g8', name: 'Chest-Supported T-Bar Row', muscle: 'Mid-Back', equip: 'Machine', sets: 4, reps: '8-10', rest: 90, cue: 'Keep chest glued to pad, squeeze shoulder blades at top.' },
+        { id: 'g9', name: 'Seated Cable Row (Neutral)', muscle: 'Back', equip: 'Cable', sets: 3, reps: '10-12', rest: 75, cue: 'Pull handle to lower ribs, stretch lats cleanly on return.' },
+        { id: 'g10', name: 'Cable Face Pulls', muscle: 'Rear Delts', equip: 'Cable', sets: 3, reps: '15-20', rest: 60, cue: 'Pull rope toward forehead with external rotation.' },
+        { id: 'g11', name: 'EZ-Bar Bicep Curls', muscle: 'Biceps', equip: 'Barbell', sets: 3, reps: '10-12', rest: 60, cue: 'Keep elbows slightly forward, control eccentric.' },
+        { id: 'g12', name: 'Dumbbell Hammer Curls', muscle: 'Brachialis', equip: 'Dumbbell', sets: 3, reps: '12', rest: 60, cue: 'Neutral palms facing each other, zero swing.' }
+      ],
+      wed: [
+        { id: 'g13', name: 'Barbell Back Squat / Hack Squat', muscle: 'Quads', equip: 'Barbell', sets: 4, reps: '6-8', rest: 120, cue: 'Brace core, knees track over toes, hit parallel depth.' },
+        { id: 'g14', name: '45° Leg Press Machine', muscle: 'Quads', equip: 'Machine', sets: 3, reps: '10-12', rest: 90, cue: 'Feet shoulder-width low on sled, do not lock knees.' },
+        { id: 'g15', name: 'Romanian Deadlift (DB/BB)', muscle: 'Hamstrings', equip: 'Barbell', sets: 3, reps: '8-10', rest: 90, cue: 'Push hips back, soft knee bend, keep weight close to shins.' },
+        { id: 'g16', name: 'Leg Extension Machine', muscle: 'Quads', equip: 'Machine', sets: 3, reps: '12-15', rest: 60, cue: 'Pause 1s at peak contraction, lower slowly.' },
+        { id: 'g17', name: 'Standing Calf Raises', muscle: 'Calves', equip: 'Machine', sets: 4, reps: '15-20', rest: 45, cue: 'Full stretch at bottom, explode onto big toe.' },
+        { id: 'g18', name: 'Hanging Knee Raises', muscle: 'Core', equip: 'Bodyweight', sets: 3, reps: '12-15', rest: 45, cue: 'Curl pelvis upward toward ribs, avoid swinging.' }
+      ],
+      thu: [
+        { id: 'g19', name: 'Machine Chest Press', muscle: 'Chest', equip: 'Machine', sets: 4, reps: '10-12', rest: 75, cue: 'Drive through palms, keep shoulders depressed.' },
+        { id: 'g20', name: 'Pec Deck Machine Fly', muscle: 'Chest', equip: 'Machine', sets: 3, reps: '12-15', rest: 60, cue: 'Hug-a-tree motion, squeeze inner chest.' },
+        { id: 'g21', name: 'Seated Arnold DB Press', muscle: 'Shoulders', equip: 'Dumbbell', sets: 3, reps: '10-12', rest: 75, cue: 'Rotate palms smoothly while pressing overhead.' },
+        { id: 'g22', name: 'Dumbbell Lateral Raises', muscle: 'Side Delts', equip: 'Dumbbell', sets: 4, reps: '15', rest: 60, cue: 'Slight forward lean, raise in scapular plane.' },
+        { id: 'g23', name: 'Assisted / Parallel Dips', muscle: 'Chest/Tri', equip: 'Machine', sets: 3, reps: '10-12', rest: 75, cue: 'Lean slightly forward for chest, upright for triceps.' },
+        { id: 'g24', name: 'Single-Arm Cable Kickback', muscle: 'Triceps', equip: 'Cable', sets: 3, reps: '12-15', rest: 45, cue: 'Keep upper arm parallel to floor, extend fully.' }
+      ],
+      fri: [
+        { id: 'g25', name: 'Neutral-Grip Lat Pulldown', muscle: 'Lats', equip: 'Cable', sets: 4, reps: '10-12', rest: 75, cue: 'Drive elbows straight down into pockets.' },
+        { id: 'g26', name: 'Single-Arm Dumbbell Row', muscle: 'Back', equip: 'Dumbbell', sets: 3, reps: '10-12', rest: 75, cue: 'Pull DB toward hip pocket, keep spine flat.' },
+        { id: 'g27', name: 'Straight-Arm Cable Pulldown', muscle: 'Lats', equip: 'Cable', sets: 3, reps: '12-15', rest: 60, cue: 'Hinge slightly, sweep bar to thighs.' },
+        { id: 'g28', name: 'Reverse Pec Deck Fly', muscle: 'Rear Delts', equip: 'Machine', sets: 3, reps: '15', rest: 60, cue: 'Push hands outward rather than pinching traps.' },
+        { id: 'g29', name: 'Incline Dumbbell Curls', muscle: 'Biceps', equip: 'Dumbbell', sets: 3, reps: '12', rest: 60, cue: 'Let arms hang behind torso for long-head stretch.' },
+        { id: 'g30', name: 'Cable Rope Hammer Curls', muscle: 'Arms', equip: 'Cable', sets: 3, reps: '12-15', rest: 60, cue: 'Constant tension from bottom to top.' }
+      ],
+      sat: [
+        { id: 'g31', name: 'Bulgarian Split Squats (DB)', muscle: 'Glutes/Quads', equip: 'Dumbbell', sets: 3, reps: '10/leg', rest: 90, cue: 'Lean slightly forward, drive through front heel.' },
+        { id: 'g32', name: 'Seated / Lying Leg Curl', muscle: 'Hamstrings', equip: 'Machine', sets: 4, reps: '12-15', rest: 60, cue: 'Keep hips pressed into pad, squeeze hamstrings.' },
+        { id: 'g33', name: 'Hip Thrust / Glute Bridge', muscle: 'Glutes', equip: 'Barbell', sets: 3, reps: '10-12', rest: 90, cue: 'Chin tucked, ribs down, full glute lockout.' },
+        { id: 'g34', name: 'Walking Dumbbell Lunges', muscle: 'Legs', equip: 'Dumbbell', sets: 3, reps: '12/leg', rest: 75, cue: 'Controlled steps, back knee hovers above floor.' },
+        { id: 'g35', name: 'Seated Calf Raises', muscle: 'Calves', equip: 'Machine', sets: 4, reps: '15-20', rest: 45, cue: 'Full pause at bottom to target soleus.' },
+        { id: 'g36', name: 'Cable Woodchoppers', muscle: 'Core', equip: 'Cable', sets: 3, reps: '12/side', rest: 45, cue: 'Rotate through torso with braced abs.' }
+      ],
+      sun: [
+        { id: 'g37', name: '12-Min Full Body Mobility Flow', muscle: 'Mobility', equip: 'Bodyweight', sets: 1, reps: '12 min', rest: 30, cue: 'Cat-Cow, World’s Greatest Stretch, Deep Malasana, Thoracic Openers.' },
+        { id: 'g38', name: 'Brisk Outdoor / Treadmill Walk', muscle: 'Cardio', equip: 'Bodyweight', sets: 1, reps: '8,500 steps', rest: 30, cue: 'Zone 2 conversational pace for active recovery.' }
+      ]
+    };
+
+    const HOME_SPLIT = [
+      { day: 'Mon', focus: 'Upper Push', img: PHOTOS.push, bw: ['Push-ups (3x12)', 'Pike Push-ups (3x10)', 'Chair Dips (3x12)', 'Plank Taps (3x20)'], db: ['DB Floor Press (3x12)', 'DB Shoulder Press (3x12)', 'Band Fly (3x15)', 'DB Tricep Ext (3x12)'] },
+      { day: 'Tue', focus: 'Lower & Glutes', img: PHOTOS.legs, bw: ['Bodyweight Squats (4x15)', 'Reverse Lunges (3x12)', 'Glute Bridges (3x15)', 'Wall Sit (3x45s)'], db: ['Goblet Squats (4x12)', 'DB RDL (3x12)', 'DB Split Squats (3x10)', 'Calf Raises (3x20)'] },
+      { day: 'Wed', focus: 'Cardio & Yoga', img: PHOTOS.yoga, bw: ['Brisk Walk (25m)', 'Surya Namaskar (6 rds)', 'Anulom Vilom (5m)'], db: ['Band Pull-Aparts (3x15)', 'DB Farmers Carry (3x45s)', 'Mobility Flow (10m)'] },
+      { day: 'Thu', focus: 'Upper Pull', img: PHOTOS.pull, bw: ['Towel/Door Rows (4x12)', 'Superman Back Ext (3x15)', 'Side Plank (3x30s)'], db: ['DB Bent Rows (4x12)', 'Band Face Pulls (3x15)', 'DB Hammer Curls (3x12)'] },
+      { day: 'Fri', focus: 'Metabolic HIIT', img: PHOTOS.cardio, bw: ['Jumping Jacks (3x40s)', 'Mountain Climbers (3x30s)', 'Burpee Step-Backs (3x10)'], db: ['DB Thrusters (3x12)', 'DB Swings (3x15)', 'Renegade Rows (3x10)'] },
+      { day: 'Sat', focus: 'Desi Akhada', img: PHOTOS.core, bw: ['Desi Dand (3x10)', 'Desi Baithak (3x20)', 'Leg Raises (3x12)'], db: ['DB Clean & Press (3x10)', 'Weighted Baithak (3x15)', 'Band Woodchop (3x12)'] },
+      { day: 'Sun', focus: 'Active Recovery', img: PHOTOS.yoga, bw: ['8,500+ Steps Walk', '12-Min Mobility Stretch'], db: ['8,500+ Steps Walk', 'Band Dislocates + Stretch'] }
+    ];
+
+    const MEAL_SLOTS = {
+      earlyMorning: [
+        { id: 'em1', name: 'Jeera-Ajwain Water + 5 Almonds', kcal: 45, pro: 2, fib: 1.5, sug: 0, salt: 0.2, cost: 8 },
+        { id: 'em2', name: 'Methi Water + 2 Walnuts', kcal: 65, pro: 2, fib: 2, sug: 0, salt: 0, cost: 10 },
+        { id: 'em3', name: 'Black Coffee + 1 Date (Pre-Gym)', kcal: 30, pro: 0.5, fib: 1, sug: 5, salt: 0, cost: 6 },
+        { id: 'em4', name: 'Amla-Ginger Immunity Shot', kcal: 25, pro: 0.5, fib: 1, sug: 1, salt: 0.2, cost: 6 }
+      ],
+      breakfast: [
+        { id: 'bf1', name: '2 Moong Dal Chilla + 60g Paneer', kcal: 360, pro: 24, fib: 7, sug: 1, salt: 1.0, cost: 30 },
+        { id: 'bf2', name: 'Steamed Dudhi-Oats Muthia + Curd', kcal: 310, pro: 14, fib: 8, sug: 2, salt: 1.1, cost: 24 },
+        { id: 'bf3', name: 'Oats-Soya Granules Upma + Peanuts', kcal: 370, pro: 25, fib: 7.5, sug: 1, salt: 1.0, cost: 24 },
+        { id: 'bf4', name: '2 Methi Thepla (Low Oil) + Dahi + Sprouts', kcal: 350, pro: 17, fib: 7, sug: 2, salt: 1.1, cost: 26 },
+        { id: 'bf5', name: '3 Ragi-Moong Idli + Sambar', kcal: 325, pro: 14, fib: 7, sug: 1, salt: 1.0, cost: 25 }
+      ],
+      midMorning: [
+        { id: 'mm1', name: 'Amul High-Protein Masala Chaas', kcal: 105, pro: 15, fib: 0, sug: 2, salt: 0.6, cost: 25 },
+        { id: 'mm2', name: 'Sattu Masala Cooler (35g)', kcal: 135, pro: 9, fib: 4, sug: 0, salt: 0.5, cost: 12 },
+        { id: 'mm3', name: '1 Guava + 25g Roasted Chana', kcal: 150, pro: 7, fib: 7, sug: 4, salt: 0.2, cost: 14 },
+        { id: 'mm4', name: '1 Scoop Whey/Plant Protein (Water)', kcal: 120, pro: 24, fib: 1, sug: 1, salt: 0.2, cost: 65 }
+      ],
+      lunch: [
+        { id: 'ln1', name: '2 Phulka + Dal + 80g Paneer Bhurji + Salad', kcal: 540, pro: 31, fib: 11, sug: 2, salt: 1.4, cost: 45 },
+        { id: 'ln2', name: 'Soya Chunks (50g) Veg Pulao + Raita', kcal: 520, pro: 34, fib: 9.5, sug: 2, salt: 1.3, cost: 34 },
+        { id: 'ln3', name: '1 Bajra Rotlo + Ringan Olo + Kadhi + Sprouts', kcal: 485, pro: 19, fib: 12, sug: 2, salt: 1.3, cost: 35 },
+        { id: 'ln4', name: '2 Jowar Roti + Rajma/Chole + Kachumber', kcal: 520, pro: 22, fib: 13, sug: 2, salt: 1.3, cost: 34 }
+      ],
+      eveningSnack: [
+        { id: 'es1', name: '40g Roasted Chana + Black Coffee', kcal: 150, pro: 8.5, fib: 5, sug: 0, salt: 0.3, cost: 10 },
+        { id: 'es2', name: 'Sprouted Moong Chaat (1 bowl)', kcal: 145, pro: 10, fib: 6, sug: 1, salt: 0.4, cost: 14 },
+        { id: 'es3', name: 'Paneer-Cocoa Mini Shake (60g)', kcal: 180, pro: 12, fib: 2, sug: 3, salt: 0.1, cost: 26 },
+        { id: 'es4', name: '1 Scoop Whey / Plant Protein', kcal: 120, pro: 24, fib: 1, sug: 1, salt: 0.2, cost: 65 }
+      ],
+      dinner: [
+        { id: 'dn1', name: '100g Grilled Paneer/Tofu Tikka + Veggies + Soup', kcal: 380, pro: 26, fib: 7, sug: 2, salt: 1.1, cost: 45 },
+        { id: 'dn2', name: 'Dudhi-Moong Dal Khichdi + 150g Curd', kcal: 390, pro: 18, fib: 8, sug: 2, salt: 1.1, cost: 26 },
+        { id: 'dn3', name: '2 Moong Dal Cheela + Palak Soup', kcal: 340, pro: 19, fib: 8.5, sug: 1, salt: 1.0, cost: 24 },
+        { id: 'dn4', name: 'Soya-Veg Soup + 1 Bajra Rotlo + Lauki', kcal: 375, pro: 23, fib: 9, sug: 1, salt: 1.1, cost: 28 }
+      ]
+    };
+
+    const MEAL_PRESETS = [
+      { id: 'p1', name: '1. Gym High-Protein Veg (115g+ P)', slots: { earlyMorning: 'em3', breakfast: 'bf1', midMorning: 'mm1', lunch: 'ln2', eveningSnack: 'es4', dinner: 'dn1' } },
+      { id: 'p2', name: '2. Gujarati Fat-Loss Day', slots: { earlyMorning: 'em1', breakfast: 'bf2', midMorning: 'mm1', lunch: 'ln3', eveningSnack: 'es2', dinner: 'dn2' } },
+      { id: 'p3', name: '3. Budget ₹100 High-Protein', slots: { earlyMorning: 'em4', breakfast: 'bf3', midMorning: 'mm2', lunch: 'ln2', eveningSnack: 'es1', dinner: 'dn3' } },
+      { id: 'p4', name: '4. North Indian Lean Cut', slots: { earlyMorning: 'em2', breakfast: 'bf1', midMorning: 'mm3', lunch: 'ln4', eveningSnack: 'es2', dinner: 'dn1' } },
+      { id: 'p5', name: '5. South Indian Balanced', slots: { earlyMorning: 'em1', breakfast: 'bf5', midMorning: 'mm1', lunch: 'ln1', eveningSnack: 'es1', dinner: 'dn3' } },
+      { id: 'p6', name: '6. Jain Sattvik High-Pro', slots: { earlyMorning: 'em1', breakfast: 'bf4', midMorning: 'mm1', lunch: 'ln1', eveningSnack: 'es3', dinner: 'dn2' } },
+      { id: 'p7', name: '7. Office Tiffin Express', slots: { earlyMorning: 'em3', breakfast: 'bf4', midMorning: 'mm2', lunch: 'ln1', eveningSnack: 'es1', dinner: 'dn2' } },
+      { id: 'p8', name: '8. Hostel / PG No-Kitchen', slots: { earlyMorning: 'em3', breakfast: 'bf3', midMorning: 'mm1', lunch: 'ln2', eveningSnack: 'es4', dinner: 'dn1' } },
+      { id: 'p9', name: '9. Muscle Gain Surplus', slots: { earlyMorning: 'em2', breakfast: 'bf1', midMorning: 'mm4', lunch: 'ln1', eveningSnack: 'es3', dinner: 'dn1' } },
+      { id: 'p10', name: '10. Gut-Light Detox Day', slots: { earlyMorning: 'em4', breakfast: 'bf2', midMorning: 'mm3', lunch: 'ln3', eveningSnack: 'es2', dinner: 'dn3' } },
+      { id: 'p11', name: '11. Fasting / Ekadashi Light', slots: { earlyMorning: 'em1', breakfast: 'bf5', midMorning: 'mm3', lunch: 'ln3', eveningSnack: 'es2', dinner: 'dn2' } },
+      { id: 'p12', name: '12. Sunday Recovery Feast', slots: { earlyMorning: 'em2', breakfast: 'bf1', midMorning: 'mm1', lunch: 'ln4', eveningSnack: 'es3', dinner: 'dn4' } }
+    ];
+
+    const RECIPES_LIST = [
+      { name: 'Moong Dal Paneer Chilla', cat: 'High-Pro', cost: 28, kcal: 320, pro: 22, img: PHOTOS.breakfast },
+      { name: 'Soya Chunks Bhurji (50g)', cat: 'High-Pro', cost: 20, kcal: 260, pro: 26, img: PHOTOS.dal },
+      { name: 'Steamed Dudhi-Oats Muthia', cat: 'Gujarati', cost: 22, kcal: 240, pro: 10, img: PHOTOS.breakfast },
+      { name: 'Kathiyawadi Ringan Olo', cat: 'Gujarati', cost: 24, kcal: 190, pro: 5, img: PHOTOS.dal },
+      { name: 'Grilled Paneer Tikka (100g)', cat: 'High-Pro', cost: 42, kcal: 290, pro: 20, img: PHOTOS.paneer },
+      { name: 'Roasted Chana Sprouts Chaat', cat: 'Snacks', cost: 14, kcal: 185, pro: 11, img: PHOTOS.snack },
+      { name: 'Soya-Veg Pulao', cat: 'Lunch', cost: 28, kcal: 390, pro: 27, img: PHOTOS.dal },
+      { name: 'Dudhi-Moong Dal Khichdi', cat: 'Dinner', cost: 22, kcal: 310, pro: 14, img: PHOTOS.dal },
+      { name: 'Low-Oil Methi Thepla (2)', cat: 'Gujarati', cost: 18, kcal: 230, pro: 8, img: PHOTOS.breakfast },
+      { name: 'Oats-Soya Upma', cat: 'Breakfast', cost: 22, kcal: 310, pro: 21, img: PHOTOS.breakfast },
+      { name: 'Tofu-Broccoli Stir Fry', cat: 'High-Pro', cost: 44, kcal: 240, pro: 20, img: PHOTOS.paneer },
+      { name: 'Sattu-Curd Savory Bowl', cat: 'Snacks', cost: 18, kcal: 210, pro: 14, img: PHOTOS.snack }
+    ];
+
+    const SMART_SWAPS = [
+      ['Fafda-Jalebi (550 kcal)', 'Steamed Khaman + Chutney (180 kcal)'],
+      ['Fried Samosa (320 kcal)', 'Roasted Chana + Sprouts Chaat (150 kcal)'],
+      ['2 Butter Naan (560 kcal)', '2 Phulka / 1 Bajra Rotlo (210 kcal)'],
+      ['Full-Cream Milk Chai (160 kcal)', 'Toned Milk Ginger Chai (70 kcal)'],
+      ['Packaged Namkeen (280 kcal)', 'Roasted Makhana (110 kcal)'],
+      ['Sweet Lassi (310 kcal)', 'Amul High-Protein Chaas (105 kcal)']
+    ];
+
+    const DRINKS_LIST = [
+      { name: 'Amul High-Protein Chaas', kcal: 105, pro: 15, cost: 25, timing: 'Mid-Morning', img: PHOTOS.smoothie },
+      { name: 'Sattu Masala Cooler', kcal: 120, pro: 8, cost: 10, timing: 'Post-Walk', img: PHOTOS.smoothie },
+      { name: 'Paneer-Cocoa Shake', kcal: 210, pro: 16, cost: 32, timing: 'Post-Gym', img: PHOTOS.smoothie },
+      { name: 'Whey/Plant Water Shake', kcal: 120, pro: 24, cost: 65, timing: 'Post-Gym', img: PHOTOS.smoothie },
+      { name: 'Black Coffee Pre-Workout', kcal: 5, pro: 0, cost: 6, timing: '30m Pre-Gym', img: PHOTOS.coffee },
+      { name: 'Jeera-Ajwain Detox Water', kcal: 15, pro: 0.5, cost: 3, timing: 'Morning', img: PHOTOS.coffee },
+      { name: 'DIY Lemon-Salt Electrolyte', kcal: 15, pro: 0, cost: 4, timing: 'Intra-Gym', img: PHOTOS.hydration },
+      { name: 'Haldi-Pepper Golden Milk', kcal: 125, pro: 6, cost: 14, timing: 'Before Bed', img: PHOTOS.smoothie }
+    ];
+
+    const DEFAULT_SHOPPING = [
+      { name: 'Soya Chunks (1 kg)', price: 150, bought: false },
+      { name: 'Moong Dal (1 kg)', price: 135, bought: false },
+      { name: 'Roasted Chana (500g)', price: 85, bought: false },
+      { name: 'Low-Fat Paneer (400g)', price: 170, bought: false },
+      { name: 'Amul High-Pro Chaas Pack', price: 150, bought: false },
+      { name: 'Rolled Oats (1 kg)', price: 185, bought: false },
+      { name: 'Sattu Flour (500g)', price: 90, bought: false },
+      { name: 'Besan (1 kg)', price: 105, bought: false },
+      { name: 'Bajra/Jowar Flour (1 kg)', price: 65, bought: false },
+      { name: 'Toned Milk / Curd', price: 280, bought: false },
+      { name: 'Peanuts & Almonds', price: 260, bought: false },
+      { name: 'Dudhi, Palak & Veggies', price: 220, bought: false },
+      { name: 'Seasonal Fruits', price: 120, bought: false },
+      { name: 'Firm Tofu (200g)', price: 85, bought: false }
+    ];
+
+    const DEFAULT_PANTRY = [
+      { name: 'Soya Chunks', status: 'In Stock', cost: 150 },
+      { name: 'Moong Dal', status: 'In Stock', cost: 135 },
+      { name: 'Roasted Chana', status: 'In Stock', cost: 85 },
+      { name: 'Sattu Flour', status: 'In Stock', cost: 90 },
+      { name: 'Rolled Oats', status: 'In Stock', cost: 185 },
+      { name: 'Besan', status: 'In Stock', cost: 105 },
+      { name: 'Bajra Flour', status: 'In Stock', cost: 65 },
+      { name: 'Whey / Plant Protein', status: 'In Stock', cost: 1800 },
+      { name: 'Chia / Flax Seeds', status: 'In Stock', cost: 95 },
+      { name: 'Peanuts', status: 'In Stock', cost: 90 }
+    ];
+
+    const PROTEIN_COSTS = [
+      { name: 'Soya Chunks', priceKg: 150, pro100: 52, img: PHOTOS.lentils },
+      { name: 'Besan (Gram Flour)', priceKg: 105, pro100: 22, img: PHOTOS.lentils },
+      { name: 'Moong Dal', priceKg: 135, pro100: 24, img: PHOTOS.lentils },
+      { name: 'Peanuts (Raw)', priceKg: 180, pro100: 26, img: PHOTOS.nuts },
+      { name: 'Roasted Chana', priceKg: 170, pro100: 21, img: PHOTOS.lentils },
+      { name: 'Sattu Flour', priceKg: 180, pro100: 21, img: PHOTOS.lentils },
+      { name: 'Amul High-Pro Chaas', priceKg: 125, pro100: 7.5, img: PHOTOS.dairy },
+      { name: 'Low-Fat Paneer', priceKg: 420, pro100: 20, img: PHOTOS.dairy },
+      { name: 'Firm Tofu', priceKg: 400, pro100: 17, img: PHOTOS.dairy },
+      { name: 'Whey Protein Conc.', priceKg: 2100, pro100: 78, img: PHOTOS.supps }
+    ];
+
+    const DEFAULT_SUPPS = [
+      { name: 'Vitamin B12 (1500mcg)', dose: '1 tab/day', cost: 150, active: false, daysLeft: 30 },
+      { name: 'Vitamin D3 (60K IU)', dose: '1 cap/week', cost: 180, active: false, daysLeft: 30 },
+      { name: 'Creatine Monohydrate', dose: '3-5g daily', cost: 350, active: false, daysLeft: 30 },
+      { name: 'Algae Omega-3 (Veg)', dose: '1-2/day', cost: 550, active: false, daysLeft: 30 },
+      { name: 'Whey / Plant Protein', dose: '1 scoop/day', cost: 1800, active: false, daysLeft: 30 },
+      { name: 'Magnesium Glycinate', dose: 'Before bed', cost: 450, active: false, daysLeft: 30 },
+      { name: 'Ashwagandha KSM-66', dose: '300mg night', cost: 320, active: false, daysLeft: 30 },
+      { name: 'Electrolytes (Zero Sugar)', dose: 'Intra-gym', cost: 250, active: false, daysLeft: 30 }
+    ];
+
+    /*************************************************************************
+     * 4. STATE, DEBOUNCED SAVE & INSTANT BOOT (<100ms)
+     *************************************************************************/
+    function getDefaultState() {
+      return {
+        updatedAt: Date.now(),
+        theme: 'light',
+        session: { loggedIn: false },
+        profile: { name: 'Athlete', gender: 'male', age: 27, height: 173, startWeight: 75, targetWeight: 68, activity: 1.55, goal: 'fat_loss' },
+        workoutAlarm: { time: '07:00', enabled: false },
+        journeyWhy: '',
+        remarks: [],
+        dailyLogs: [],
+        calorieLogs: [],
+        workoutHistory: [],
+        exercisePRs: {},
+        exerciseSets: {},
+        customDayExercises: {},
+        homeMode: 'bw',
+        shoppingList: JSON.parse(JSON.stringify(DEFAULT_SHOPPING)),
+        pantryList: JSON.parse(JSON.stringify(DEFAULT_PANTRY)),
+        monthlyBudget: 3500,
+        labResults: { hba1c: '', b12: '', vitD: '', ferritin: '', ldl: '', hdl: '', tsh: '' },
+        supplements: JSON.parse(JSON.stringify(DEFAULT_SUPPS))
+      };
+    }
+
+    let state = getDefaultState();
+    let activeHub = 'workout';
+    let activeSub = { home: 'overview', workout: 'gym', diet: 'builder', pantry: 'shopping', labs: 'calc' };
+
+    const jsDayMap = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+    let selectedDayId = jsDayMap[new Date().getDay()];
+    if (selectedDayId === 'sun') selectedDayId = 'mon';
+
+    // Lightweight timers
+    let sessionActive = false, sessionPaused = false, sessionSeconds = 0, sessionInterval = null;
+    let sessionPRsHit = [], expandedCueId = null;
+    let restTotal = 60, restLeft = 0, restInterval = null;
+
+    let selectedPresetId = 'p1', builderSlots = { ...MEAL_PRESETS[0].slots };
+    let libSearch = '', libMuscle = 'All', charts = {};
+
+    function todayISO() { return new Date().toISOString().split('T')[0]; }
+    function nowHHMM() { return new Date().toTimeString().slice(0, 5); }
+
+    function flushSaveNow() {
+      if (saveDebounceTimer) { clearTimeout(saveDebounceTimer); saveDebounceTimer = null; }
+      state.updatedAt = Date.now();
+      const timeStr = nowHHMM();
+      storageHealth.lastSaved = timeStr;
+      try {
+        localStorage.setItem(DATA_KEY, JSON.stringify(state));
+        storageHealth.localStorage = true;
+      } catch {}
+      idbSet('main', state);
+      if (state.session.loggedIn) setTinyCookie(state.profile.name, true);
+      const pill = document.getElementById('saveStatusText');
+      if (pill) pill.textContent = `Saved ${timeStr}`;
+    }
+
+    // Debounced 400ms auto-save so typing kg/reps never freezes keyboard
+    function scheduleSave() {
+      const pill = document.getElementById('saveStatusText');
+      if (pill) pill.textContent = 'Saving...';
+      if (saveDebounceTimer) clearTimeout(saveDebounceTimer);
+      saveDebounceTimer = setTimeout(flushSaveNow, 400);
+    }
+
+    function forceManualSave() {
+      flushSaveNow();
+      showToast('Saved across LocalStorage + IndexedDB!', 'emerald');
+    }
+
+    window.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && state.session.loggedIn) flushSaveNow(); });
+    window.addEventListener('pagehide', () => { if (state.session.loggedIn) flushSaveNow(); });
+
+    // INSTANT SYNCHRONOUS BOOT
+    async function bootApp() {
+      let restored = null;
+      try {
+        const raw = localStorage.getItem(DATA_KEY);
+        if (raw) { restored = JSON.parse(raw); storageHealth.localStorage = true; }
+      } catch {}
+
+      if (restored && restored.session && restored.session.loggedIn) {
+        state = { ...getDefaultState(), ...restored };
+        showAppShell();
+        return;
+      }
+
+      // Only touch IndexedDB or tiny cookie if localStorage was empty
+      const idbData = await idbGet('main');
+      if (idbData && idbData.session && idbData.session.loggedIn) {
+        state = { ...getDefaultState(), ...idbData };
+        flushSaveNow();
+        showAppShell();
+        return;
+      }
+
+      const tok = getTinyCookie();
+      if (tok && tok.l === 1) {
+        state = getDefaultState();
+        state.session.loggedIn = true;
+        state.profile.name = tok.n || 'Athlete';
+        flushSaveNow();
+        showAppShell();
+        return;
+      }
+
+      document.getElementById('loginScreen').classList.remove('hidden');
+      document.getElementById('appShell').classList.add('hidden');
+    }
+
+    function showAppShell() {
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      applyTheme();
+      renderApp();
+    }
+
+    function handleLoginSubmit(e) {
+      e.preventDefault();
+      state.profile.name = document.getElementById('lName').value.trim() || 'Athlete';
+      state.profile.goal = document.getElementById('lGoal').value;
+      state.profile.startWeight = Number(document.getElementById('lWeight').value) || 75;
+      state.profile.targetWeight = Number(document.getElementById('lTarget').value) || 68;
+      state.profile.height = Number(document.getElementById('lHeight').value) || 173;
+      state.profile.age = Number(document.getElementById('lAge').value) || 27;
+      state.profile.gender = document.getElementById('lGender').value;
+      state.session.loggedIn = true;
+      flushSaveNow();
+      showAppShell();
+      showToast(`Welcome ${state.profile.name}! Stay logged in enabled.`, 'emerald');
+    }
+
+    /*************************************************************************
+     * 5. HELPERS, METRICS, REMINDERS & THEME
+     *************************************************************************/
+    function playChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.16);
+        gain.gain.setValueAtTime(0.16, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.35);
+      } catch {}
+    }
+
+    function getMetrics() {
+      const p = state.profile;
+      const wLogs = [...state.dailyLogs].filter(l => l.weight > 0).sort((a, b) => a.date.localeCompare(b.date));
+      const curW = wLogs.length ? Number(wLogs[wLogs.length - 1].weight) : Number(p.startWeight);
+      const bmi = Number((curW / Math.pow(p.height / 100, 2)).toFixed(1));
+      const bmr = Math.round(10 * curW + 6.25 * p.height - 5 * p.age + (p.gender === 'male' ? 5 : -161));
+      const tdee = Math.round(bmr * Number(p.activity));
+      const targetKcal = p.goal === 'fat_loss' ? Math.max(1200, tdee - 500) : (p.goal === 'lean_gain' ? tdee + 250 : tdee);
+      const targetPro = Math.round(curW * 1.5);
+      const t = todayISO();
+      const todayHabit = state.dailyLogs.find(l => l.date === t) || { water: 0, steps: 0, sleep: 0, weight: 0 };
+      const todayCal = state.calorieLogs.find(c => c.date === t) || { kcal: 0, protein: 0 };
+      return { curW, bmi, bmr, tdee, targetKcal, targetPro, todayHabit, todayCal };
+    }
+
+    function getReminders() {
+      const t = todayISO(), list = [];
+      if (!state.workoutHistory.find(x => x.date === t)) list.push({ text: 'Today’s Workout not logged yet', hub: 'workout', sub: 'gym' });
+      if (!state.calorieLogs.find(x => x.date === t)) list.push({ text: 'Calories & Protein not logged today', hub: 'diet', sub: 'builder' });
+      const h = state.dailyLogs.find(l => l.date === t);
+      if (!h || !h.water) list.push({ text: 'Water & Steps pending for today', hub: 'home', sub: 'overview' });
+      const lowP = state.pantryList.filter(p => p.status !== 'In Stock').length;
+      if (lowP > 0) list.push({ text: `${lowP} Pantry item(s) Low/Out of stock`, hub: 'pantry', sub: 'pantry' });
+      const lowS = state.supplements.filter(s => s.active && s.daysLeft <= 5).length;
+      if (lowS > 0) list.push({ text: `${lowS} Supplement(s) need refill soon`, hub: 'labs', sub: 'supps' });
+      return list;
+    }
+
+    function applyTheme() {
+      document.body.classList.toggle('dark-studio', state.theme === 'dark');
+      const btn = document.getElementById('themeToggleBtn');
+      if (btn) btn.textContent = state.theme === 'dark' ? '☀️' : '🌙';
+    }
+    function toggleTheme() { state.theme = state.theme === 'dark' ? 'light' : 'dark'; applyTheme(); scheduleSave(); renderApp(); }
+
+    const HUB_SUBS = {
+      home: [{ id: 'overview', label: 'Rings & Trends' }, { id: 'journey', label: 'Journey & Remarks' }],
+      workout: [{ id: 'gym', label: 'Gym PPL (6-Day)' }, { id: 'homewo', label: 'Home Workout' }, { id: 'library', label: 'Exercise Lib' }, { id: 'history', label: 'History & PRs' }],
+      diet: [{ id: 'builder', label: 'Meal Builder' }, { id: 'recipes', label: 'Recipes & Drinks' }, { id: 'tracker', label: 'Macro Log & Fest' }],
+      pantry: [{ id: 'shopping', label: 'Shopping Calc' }, { id: 'pantry', label: 'Pantry OS' }, { id: 'procost', label: 'Protein Cost' }],
+      labs: [{ id: 'calc', label: 'Calculators' }, { id: 'clinical', label: 'Blood Lab' }, { id: 'supps', label: 'Supplements' }, { id: 'settings', label: 'Alarm & Backup' }]
+    };
+
+    function syncHeaderUI() {
+      const u = document.getElementById('headerUser');
+      if (u) u.textContent = `${state.profile.name} • ${state.profile.goal.replace('_', ' ')}`;
+      const rems = getReminders(), badge = document.getElementById('bellBadge');
+      if (badge) {
+        if (rems.length > 0) { badge.textContent = rems.length; badge.classList.remove('hidden'); }
+        else badge.classList.add('hidden');
+      }
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.hub === activeHub;
+        btn.style.color = active ? '#FF3278' : 'var(--text-secondary)';
+        btn.style.background = active ? 'rgba(255, 50, 120, 0.10)' : 'transparent';
+      });
+    }
+
+    function switchHub(hub, sub = null) {
+      activeHub = hub;
+      if (sub) activeSub[hub] = sub;
+      renderApp();
+      window.scrollTo(0, 0);
+    }
+    function switchSub(sub) { activeSub[activeHub] = sub; renderApp(); }
+
+    function openDrawer() {
+      document.getElementById('drawerContent').innerHTML = Object.entries(HUB_SUBS).map(([h, subs]) => `
+        <div class="space-y-1">
+          <p class="px-2 text-[10px] font-extrabold uppercase tracking-wider" style="color:#FF3278;">${h}</p>
+          ${subs.map(s => `<button onclick="switchHub('${h}','${s.id}'); closeDrawer();" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold flex justify-between ${activeHub === h && activeSub[h] === s.id ? 'bg-pink-500/10 text-pink-500 font-bold' : ''}"><span>${s.label}</span><span>›</span></button>`).join('')}
+        </div>
+      `).join('');
+      document.getElementById('modulesDrawer').classList.remove('hidden');
+    }
+    function closeDrawer() { document.getElementById('modulesDrawer').classList.add('hidden'); }
+
+    function openAccountModal() {
+      const p = state.profile;
+      document.getElementById('aName').value = p.name;
+      document.getElementById('aGoal').value = p.goal;
+      document.getElementById('aAge').value = p.age;
+      document.getElementById('aHeight').value = p.height;
+      document.getElementById('aGender').value = p.gender;
+      document.getElementById('aStartW').value = p.startWeight;
+      document.getElementById('aTargetW').value = p.targetWeight;
+
+      document.getElementById('storageHealthBox').innerHTML = `
+        <div class="flex justify-between"><span class="text-muted">LocalStorage / IndexedDB / Cookie:</span><strong class="text-emerald-500">${storageHealth.localStorage ? 'OK' : 'Init'} / ${storageHealth.indexedDB ? 'OK' : 'Ready'} / ${storageHealth.cookie ? 'OK' : 'Ready'}</strong></div>
+        <div class="flex justify-between"><span class="text-muted">Last Saved:</span><strong>${storageHealth.lastSaved || nowHHMM()}</strong></div>
+        <div class="flex justify-between"><span class="text-muted">Workouts Logged:</span><strong>${state.workoutHistory.length}</strong></div>
+      `;
+      document.getElementById('signOutBox').innerHTML = `<button onclick="askSignOut()" class="w-full py-2.5 rounded-xl bg-rose-500/15 text-rose-500 text-xs font-bold">Sign Out</button>`;
+      document.getElementById('accountModal').classList.remove('hidden');
+    }
+    function closeAccountModal() { document.getElementById('accountModal').classList.add('hidden'); }
+
+    function saveProfileEdits(e) {
+      e.preventDefault();
+      state.profile.name = document.getElementById('aName').value.trim() || 'Athlete';
+      state.profile.goal = document.getElementById('aGoal').value;
+      state.profile.age = Number(document.getElementById('aAge').value);
+      state.profile.height = Number(document.getElementById('aHeight').value);
+      state.profile.gender = document.getElementById('aGender').value;
+      state.profile.startWeight = Number(document.getElementById('aStartW').value);
+      state.profile.targetWeight = Number(document.getElementById('aTargetW').value);
+      flushSaveNow(); closeAccountModal(); renderApp();
+      showToast('Profile saved!', 'emerald');
+    }
+
+    function askSignOut() {
+      document.getElementById('signOutBox').innerHTML = `
+        <p class="text-[11px] text-rose-500 font-bold mb-2 text-center">Confirm Sign Out?</p>
+        <div class="flex gap-2">
+          <button onclick="openAccountModal()" class="flex-1 py-2 rounded-xl cult-card-alt text-xs font-bold">Cancel</button>
+          <button onclick="confirmSignOut()" class="flex-1 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Sign Out</button>
+        </div>
+      `;
+    }
+    function confirmSignOut() {
+      state.session.loggedIn = false;
+      clearTinyCookie();
+      flushSaveNow();
+      closeAccountModal();
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+    }
+
+    function openRemindersModal() {
+      const rems = getReminders();
+      document.getElementById('remindersList').innerHTML = rems.length === 0
+        ? `<div class="p-4 rounded-2xl bg-emerald-500/10 text-emerald-500 text-xs font-bold text-center">🎉 All tasks completed today!</div>`
+        : rems.map(r => `<button onclick="closeRemindersModal(); switchHub('${r.hub}','${r.sub}');" class="w-full text-left p-3 rounded-xl cult-card-alt flex justify-between items-center"><span class="text-xs font-semibold">${r.text}</span><span class="text-[11px] font-bold px-2 py-0.5 rounded-lg text-white" style="background:var(--cult-grad);">Go →</span></button>`).join('');
+      document.getElementById('remindersModal').classList.remove('hidden');
+    }
+    function closeRemindersModal() { document.getElementById('remindersModal').classList.add('hidden'); }
+
+    function showToast(msg, tone = 'emerald') {
+      const box = document.getElementById('toastBox');
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto px-4 py-2 rounded-2xl text-white text-xs font-bold shadow-lg';
+      el.style.background = tone === 'amber' ? '#F59E0B' : (tone === 'pink' ? '#FF3278' : '#00C896');
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 2200);
+    }
+
+    /*************************************************************************
+     * 6. LAZY SINGLE-TAB RENDERER (ZERO DOM BLOAT)
+     *************************************************************************/
+    function renderSubPills() {
+      const subs = HUB_SUBS[activeHub], cur = activeSub[activeHub];
+      return `
+        <div class="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
+          ${subs.map(s => `<button onclick="switchSub('${s.id}')" class="whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-bold ${cur === s.id ? 'text-white' : 'cult-card text-muted'}" style="${cur === s.id ? 'background: var(--cult-grad);' : ''}">${s.label}</button>`).join('')}
+        </div>
+      `;
+    }
+
+    function renderApp() {
+      Object.values(charts).forEach(c => { try { c.destroy(); } catch {} });
+      charts = {};
+      syncHeaderUI();
+
+      const main = document.getElementById('mainContent');
+      const sub = activeSub[activeHub];
+      let html = renderSubPills();
+
+      if (activeHub === 'workout') {
+        if (sub === 'gym') html += renderGymStudio();
+        else if (sub === 'homewo') html += renderHomeWorkout();
+        else if (sub === 'library') html += renderExerciseLibrary();
+        else html += renderWorkoutHistory();
+      } else if (activeHub === 'home') {
+        html += sub === 'overview' ? renderHomeOverview() : renderHomeJourney();
+      } else if (activeHub === 'diet') {
+        if (sub === 'builder') html += renderDietBuilder();
+        else if (sub === 'recipes') html += renderDietRecipes();
+        else html += renderDietTracker();
+      } else if (activeHub === 'pantry') {
+        if (sub === 'shopping') html += renderPantryShopping();
+        else if (sub === 'pantry') html += renderPantryInventory();
+        else html += renderProteinCost();
+      } else if (activeHub === 'labs') {
+        if (sub === 'calc') html += renderLabsCalc();
+        else if (sub === 'clinical') html += renderLabsClinical();
+        else if (sub === 'supps') html += renderLabsSupps();
+        else html += renderLabsSettings();
+      }
+
+      main.innerHTML = html;
+
+      // Guarded deferred Chart.js initialization
+      if (typeof Chart !== 'undefined') {
+        if (activeHub === 'home' && sub === 'overview') initHomeCharts();
+        if (activeHub === 'workout' && sub === 'history') initVolumeChart();
+      }
+    }
+
+    /*************************************************************************
+     * 7. TAB 1: WORKOUT STUDIO (CULT.FIT GYM PPL + SET LOGGER)
+     *************************************************************************/
+    function getExercisesForDay(dayId) {
+      return [...(GYM_EXERCISES[dayId] || []), ...(state.customDayExercises[dayId] || [])];
+    }
+
+    function ensureSetsInitialized(ex) {
+      if (!state.exerciseSets[ex.id] || state.exerciseSets[ex.id].length === 0) {
+        const prev = state.exercisePRs[ex.id];
+        state.exerciseSets[ex.id] = Array.from({ length: ex.sets }, () => ({ kg: prev ? prev.weight : '', reps: parseInt(ex.reps) || 10, done: false }));
+      }
+      return state.exerciseSets[ex.id];
+    }
+
+    function calcLiveSessionStats() {
+      let volume = 0, setsDone = 0;
+      getExercisesForDay(selectedDayId).forEach(ex => {
+        (state.exerciseSets[ex.id] || []).forEach(s => {
+          if (s.done) { setsDone++; volume += (Number(s.kg) || 0) * (Number(s.reps) || 0); }
+        });
+      });
+      return { volume, setsDone };
+    }
+
+    function formatTimer(sec) {
+      return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+    }
+
+    function renderGymStudio() {
+      const dayObj = PPL_DAYS.find(d => d.id === selectedDayId) || PPL_DAYS[0];
+      const exList = getExercisesForDay(selectedDayId);
+      const stats = calcLiveSessionStats();
+      const loggedDays = new Set(state.workoutHistory.map(w => w.dayId));
+
+      return `
+        <!-- Mon-Sun Day Selector Strip -->
+        <div class="no-scrollbar flex items-center gap-2 overflow-x-auto py-1">
+          ${PPL_DAYS.map(d => {
+            const active = d.id === selectedDayId;
+            const done = loggedDays.has(d.id);
+            return `
+              <button onclick="selectedDayId='${d.id}'; renderApp();" class="shrink-0 w-14 py-2 rounded-2xl flex flex-col items-center justify-center border ${active ? 'text-white border-transparent' : 'cult-card text-muted'}" style="${active ? 'background: var(--cult-grad);' : ''}">
+                <span class="text-[10px] font-extrabold">${d.short}</span>
+                <span class="text-xs font-bold mt-0.5">${done ? '✓' : '•'}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        <!-- Dark Obsidian Hero Workout Card with Real Split Photo -->
+        <div class="photo-hero p-5 space-y-4">
+          <img src="${getDayHeroPhoto(dayObj.id)}" alt="${dayObj.split}" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('img-fallback')" class="photo-hero-img" />
+          <div class="photo-hero-overlay"></div>
+          <div class="relative z-10 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <span class="inline-block px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold uppercase bg-pink-500/30 text-pink-200">${dayObj.short} • 6-DAY PPL</span>
+                <h2 class="font-display font-extrabold text-xl mt-1">${dayObj.split}</h2>
+                <p class="text-xs text-slate-200">${dayObj.muscles}</p>
+              </div>
+              <div class="text-right">
+                <p class="text-[10px] uppercase font-bold text-slate-300">Live Volume</p>
+                <p id="heroLiveVol" class="font-display font-extrabold text-lg text-emerald-400">${stats.volume.toLocaleString()} kg</p>
+                <p class="text-[10px] text-slate-300">${stats.setsDone} sets done</p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-3 text-xs text-slate-200">
+              <span>⏱ ${dayObj.dur}</span><span>🔥 ~${dayObj.kcal} kcal</span><span>🏋️ ${exList.length} Exercises</span>
+            </div>
+
+            ${!sessionActive ? `
+              <button onclick="startWorkoutSession()" class="w-full py-3.5 btn-cult text-sm tracking-wide">▶ START WORKOUT</button>
+            ` : `
+              <div class="flex items-center gap-2">
+                <div class="flex-1 py-2.5 px-3 rounded-xl bg-black/50 border border-white/15 flex items-center justify-between">
+                  <span class="text-[10px] font-bold text-pink-300 uppercase">Clock</span>
+                  <span id="liveSessionClock" class="font-display font-extrabold text-base">${formatTimer(sessionSeconds)}</span>
+                </div>
+                <button onclick="sessionPaused=!sessionPaused; renderApp();" class="px-3.5 py-3 rounded-xl bg-white/15 text-xs font-bold">${sessionPaused ? 'Resume' : 'Pause'}</button>
+                <button onclick="openFinishModal()" class="px-4 py-3 btn-emerald text-xs">Finish ✓</button>
+              </div>
+            `}
+          </div>
+        </div>
+
+        <!-- Set-by-Set Exercise Cards -->
+        <div class="space-y-3">
+          ${exList.map((ex, idx) => {
+            const sets = ensureSetsInitialized(ex);
+            const pr = state.exercisePRs[ex.id];
+            const showCue = expandedCueId === ex.id;
+            const exPhoto = getExercisePhoto(ex);
+            const safeCue = (ex.cue || '').replace(/'/g, "\\'");
+            const safeName = ex.name.replace(/'/g, "\\'");
+            return `
+              <div class="cult-card p-3.5 space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-start gap-2.5">
+                    <button onclick="openPhotoModal('${exPhoto}','${safeName}','${ex.muscle} • ${ex.equip}','${safeCue}')" class="w-12 h-12 rounded-xl overflow-hidden shrink-0 border border-slate-500/20">
+                      <img src="${exPhoto}" alt="${ex.name}" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('img-fallback')" class="w-full h-full photo-thumb" />
+                    </button>
+                    <div>
+                      <div class="flex flex-wrap items-center gap-1 mb-0.5">
+                        <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-pink-500/15 text-pink-500">${ex.muscle}</span>
+                        <span class="text-[10px] font-bold text-muted">${ex.equip} • ${ex.rest}s rest</span>
+                      </div>
+                      <h3 class="font-display font-extrabold text-sm">${idx + 1}. ${ex.name}</h3>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    ${pr ? `<span class="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-500 text-[10px] font-extrabold whitespace-nowrap">🏆 ${pr.weight}×${pr.reps}</span>` : ''}
+                    <button onclick="expandedCueId = expandedCueId==='${ex.id}'?null:'${ex.id}'; renderApp();" class="w-7 h-7 rounded-lg cult-card-alt text-xs font-bold">i</button>
+                  </div>
+                </div>
+
+                ${showCue ? `<div class="p-2.5 rounded-xl bg-amber-500/10 text-xs"><strong class="text-amber-500">Form Cue:</strong> <span class="text-muted">${ex.cue}</span></div>` : ''}
+
+                <div class="space-y-1.5">
+                  <div class="grid grid-cols-12 gap-1.5 text-[10px] font-extrabold uppercase text-muted px-1">
+                    <div class="col-span-2">Set</div><div class="col-span-3">Prev</div><div class="col-span-3 text-center">KG</div><div class="col-span-2 text-center">Reps</div><div class="col-span-2 text-center">Done</div>
+                  </div>
+                  ${sets.map((s, sIdx) => `
+                    <div class="grid grid-cols-12 gap-1.5 items-center p-1.5 rounded-xl border ${s.done ? 'set-done-row' : 'cult-card-alt'}">
+                      <div class="col-span-2 text-xs font-extrabold pl-1.5">${sIdx + 1}</div>
+                      <div class="col-span-3 text-[11px] text-muted truncate">${pr ? `${pr.weight}×${pr.reps}` : ex.reps}</div>
+                      <div class="col-span-3">
+                        <input type="number" step="2.5" value="${s.kg}" placeholder="kg" oninput="updateSetVal('${ex.id}',${sIdx},'kg',this.value)" class="w-full py-1.5 px-1 text-center text-xs font-extrabold rounded-lg bg-white dark:bg-slate-800 border border-slate-300/40 text-slate-900 dark:text-white outline-none focus:border-pink-500" />
+                      </div>
+                      <div class="col-span-2">
+                        <input type="number" value="${s.reps}" placeholder="10" oninput="updateSetVal('${ex.id}',${sIdx},'reps',this.value)" class="w-full py-1.5 px-1 text-center text-xs font-extrabold rounded-lg bg-white dark:bg-slate-800 border border-slate-300/40 text-slate-900 dark:text-white outline-none focus:border-pink-500" />
+                      </div>
+                      <div class="col-span-2 flex justify-center">
+                        <button onclick="toggleSetDone('${ex.id}',${sIdx},${ex.rest})" class="w-9 h-8 rounded-lg flex items-center justify-center font-bold ${s.done ? 'bg-emerald-500 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-500'}">✓</button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+
+                <div class="flex items-center justify-between pt-0.5">
+                  <button onclick="addSetRow('${ex.id}')" class="text-xs font-bold text-pink-500">+ Add Set</button>
+                  ${sets.length > 1 ? `<button onclick="removeSetRow('${ex.id}')" class="text-xs font-semibold text-muted">- Remove Set</button>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function startWorkoutSession() {
+      sessionActive = true; sessionPaused = false; sessionSeconds = 0; sessionPRsHit = [];
+      if (sessionInterval) clearInterval(sessionInterval);
+      sessionInterval = setInterval(() => {
+        if (!sessionPaused) {
+          sessionSeconds++;
+          const el = document.getElementById('liveSessionClock');
+          if (el) el.textContent = formatTimer(sessionSeconds);
+        }
+      }, 1000);
+      renderApp();
+      showToast('Workout started! 🔥', 'pink');
+    }
+
+    function updateSetVal(exId, sIdx, field, val) {
+      if (!state.exerciseSets[exId]) return;
+      state.exerciseSets[exId][sIdx][field] = val === '' ? '' : Number(val);
+      scheduleSave();
+      const volEl = document.getElementById('heroLiveVol');
+      if (volEl) volEl.textContent = `${calcLiveSessionStats().volume.toLocaleString()} kg`;
+    }
+
+    function toggleSetDone(exId, sIdx, restSec) {
+      if (!sessionActive) startWorkoutSession();
+      const set = state.exerciseSets[exId][sIdx];
+      set.done = !set.done;
+      if (set.done) {
+        const kg = Number(set.kg) || 0, reps = Number(set.reps) || 0;
+        const prev = state.exercisePRs[exId];
+        if (kg > 0 && (!prev || kg > prev.weight || (kg === prev.weight && reps > prev.reps))) {
+          state.exercisePRs[exId] = { weight: kg, reps, vol: kg * reps };
+          const exName = getExercisesForDay(selectedDayId).find(e => e.id === exId)?.name || 'Exercise';
+          if (!sessionPRsHit.includes(exName)) sessionPRsHit.push(`${exName} (${kg}kg×${reps})`);
+          showToast(`🏆 New PR on ${exName}!`, 'amber');
+        }
+        startRestTimer(restSec || 60);
+      }
+      scheduleSave();
+      renderApp();
+    }
+
+    function addSetRow(exId) {
+      const arr = state.exerciseSets[exId] || [];
+      const last = arr[arr.length - 1] || { kg: '', reps: 10 };
+      arr.push({ kg: last.kg, reps: last.reps, done: false });
+      state.exerciseSets[exId] = arr;
+      scheduleSave(); renderApp();
+    }
+    function removeSetRow(exId) {
+      const arr = state.exerciseSets[exId] || [];
+      if (arr.length > 1) { arr.pop(); scheduleSave(); renderApp(); }
+    }
+
+    function startRestTimer(sec) {
+      restTotal = sec; restLeft = sec;
+      document.getElementById('floatingRestBar').classList.remove('hidden');
+      updateRestUI();
+      if (restInterval) clearInterval(restInterval);
+      restInterval = setInterval(() => {
+        restLeft--; updateRestUI();
+        if (restLeft <= 0) { skipRestTimer(); playChime(); showToast('Rest done! Next set 💪', 'pink'); }
+      }, 1000);
+    }
+    function updateRestUI() {
+      document.getElementById('restTimeText').textContent = `${restLeft}s`;
+      const pct = Math.max(0, restLeft / Math.max(1, restTotal));
+      document.getElementById('restRingCircle').style.strokeDashoffset = (113.1 * (1 - pct)).toFixed(1);
+    }
+    function adjustRestTimer(d) { restLeft = Math.max(5, restLeft + d); if (restLeft > restTotal) restTotal = restLeft; updateRestUI(); }
+    function skipRestTimer() { if (restInterval) clearInterval(restInterval); restInterval = null; document.getElementById('floatingRestBar').classList.add('hidden'); }
+
+    function openFinishModal() {
+      const dayObj = PPL_DAYS.find(d => d.id === selectedDayId);
+      const stats = calcLiveSessionStats();
+      const estKcal = Math.max(80, Math.round((sessionSeconds / 60) * 6.5));
+      document.getElementById('finSplitName').textContent = dayObj.split;
+      document.getElementById('finDur').textContent = formatTimer(sessionSeconds);
+      document.getElementById('finVol').textContent = `${stats.volume.toLocaleString()} kg`;
+      document.getElementById('finSets').textContent = stats.setsDone;
+      document.getElementById('finKcal').textContent = `${estKcal} kcal`;
+      const prBox = document.getElementById('finPRBox');
+      if (sessionPRsHit.length > 0) { prBox.textContent = `🏆 New PRs: ${sessionPRsHit.join(' • ')}`; prBox.classList.remove('hidden'); }
+      else prBox.classList.add('hidden');
+      document.getElementById('finishWorkoutModal').classList.remove('hidden');
+    }
+    function closeFinishModal() { document.getElementById('finishWorkoutModal').classList.add('hidden'); }
+
+    function confirmSaveWorkout() {
+      const dayObj = PPL_DAYS.find(d => d.id === selectedDayId);
+      const stats = calcLiveSessionStats();
+      const estKcal = Math.max(80, Math.round((sessionSeconds / 60) * 6.5));
+      state.workoutHistory.unshift({
+        id: 'wo_' + Date.now(), date: todayISO(), dayId: selectedDayId,
+        splitName: dayObj.split, durationSec: sessionSeconds,
+        volumeKg: stats.volume, setsDone: stats.setsDone, kcal: estKcal, prs: [...sessionPRsHit]
+      });
+      getExercisesForDay(selectedDayId).forEach(ex => {
+        if (state.exerciseSets[ex.id]) state.exerciseSets[ex.id].forEach(s => s.done = false);
+      });
+      if (sessionInterval) clearInterval(sessionInterval);
+      sessionActive = false; sessionSeconds = 0; skipRestTimer();
+      flushSaveNow();
+      closeFinishModal();
+      switchHub('workout', 'history');
+      showToast('Workout saved to History! 🔥', 'emerald');
+    }
+
+    function renderHomeWorkout() {
+      const m = state.homeMode;
+      return `
+        <div class="space-y-4">
+          <div class="cult-card p-3.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex gap-1.5 p-1 rounded-xl cult-card-alt">
+              <button onclick="state.homeMode='bw'; scheduleSave(); renderApp();" class="px-3 py-1.5 rounded-lg text-xs font-bold ${m === 'bw' ? 'text-white' : 'text-muted'}" style="${m === 'bw' ? 'background:var(--cult-grad);' : ''}">Equipment-Free</button>
+              <button onclick="state.homeMode='db'; scheduleSave(); renderApp();" class="px-3 py-1.5 rounded-lg text-xs font-bold ${m === 'db' ? 'text-white' : 'text-muted'}" style="${m === 'db' ? 'background:var(--cult-grad);' : ''}">Dumbbells &amp; Bands</button>
+            </div>
+            <button onclick="logQuickHomeWorkout()" class="btn-emerald px-4 py-2 text-xs">Complete Home Session ✓</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            ${HOME_SPLIT.map(d => `
+              <div class="cult-card overflow-hidden">
+                <div class="relative h-24 bg-slate-900">
+                  <img src="${d.img}" alt="${d.focus}" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('img-fallback')" class="w-full h-full photo-thumb opacity-80" />
+                  <div class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex items-end justify-between p-2.5 text-white">
+                    <span class="font-display font-extrabold text-sm">${d.day}</span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-pink-500">${d.focus}</span>
+                  </div>
+                </div>
+                <div class="p-3 space-y-1.5">${(m === 'bw' ? d.bw : d.db).map(ex => `<label class="flex items-center gap-2 text-xs"><input type="checkbox" class="accent-pink-500" /><span>${ex}</span></label>`).join('')}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function logQuickHomeWorkout() {
+      state.workoutHistory.unshift({ id: 'wo_' + Date.now(), date: todayISO(), dayId: 'home', splitName: `Home (${state.homeMode === 'bw' ? 'Bodyweight' : 'DB/Band'})`, durationSec: 2100, volumeKg: 0, setsDone: 12, kcal: 240, prs: [] });
+      flushSaveNow();
+      showToast('Home workout saved! 💪', 'emerald');
+    }
+
+    function renderExerciseLibrary() {
+      const allEx = Object.values(GYM_EXERCISES).flat();
+      const muscles = ['All', 'Chest', 'Back', 'Lats', 'Quads', 'Hamstrings', 'Shoulders', 'Triceps', 'Biceps', 'Core'];
+      const filtered = allEx.filter(e => (libMuscle === 'All' || e.muscle.toLowerCase().includes(libMuscle.toLowerCase())) && e.name.toLowerCase().includes(libSearch.toLowerCase()));
+      return `
+        <div class="cult-card p-4 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h2 class="font-display font-extrabold text-base">Exercise Library (${filtered.length})</h2>
+            <input type="text" value="${libSearch}" oninput="libSearch=this.value; renderApp();" placeholder="Search exercise..." class="input-cult sm:w-56" />
+          </div>
+          <div class="no-scrollbar flex gap-1.5 overflow-x-auto pb-1">
+            ${muscles.map(m => `<button onclick="libMuscle='${m}'; renderApp();" class="px-3 py-1 rounded-lg text-xs font-bold whitespace-nowrap ${libMuscle === m ? 'text-white' : 'cult-card-alt text-muted'}" style="${libMuscle === m ? 'background:var(--cult-grad);' : ''}">${m}</button>`).join('')}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${filtered.map(e => `
+              <div class="p-2.5 rounded-2xl cult-card-alt flex gap-2.5 items-center">
+                <img src="${getExercisePhoto(e)}" alt="${e.name}" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('img-fallback')" class="w-12 h-12 rounded-xl photo-thumb shrink-0" />
+                <div class="flex-1 min-w-0">
+                  <div class="flex justify-between items-center gap-1">
+                    <span class="text-[10px] font-extrabold text-pink-500 truncate">${e.muscle} • ${e.equip}</span>
+                    <button onclick="quickAddExToDay('${e.id}')" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-500 shrink-0">+ ${selectedDayId.toUpperCase()}</button>
+                  </div>
+                  <h4 class="font-display font-bold text-xs mt-0.5 truncate">${e.name}</h4>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function quickAddExToDay(exId) {
+      const found = Object.values(GYM_EXERCISES).flat().find(e => e.id === exId);
+      if (!found) return;
+      if (!state.customDayExercises[selectedDayId]) state.customDayExercises[selectedDayId] = [];
+      state.customDayExercises[selectedDayId].push({ ...found, id: 'cust_' + Date.now() });
+      scheduleSave();
+      showToast(`Added ${found.name} to ${selectedDayId.toUpperCase()}!`, 'emerald');
+    }
+
+    function renderWorkoutHistory() {
+      const totalVol = state.workoutHistory.reduce((s, w) => s + (w.volumeKg || 0), 0);
+      const prCount = Object.keys(state.exercisePRs).length;
+      return `
+        <div class="space-y-4">
+          <div class="cult-card p-4 space-y-2">
+            <div class="flex justify-between items-center">
+              <h3 class="font-display font-extrabold text-sm">Session Volume Trend (kg)</h3>
+              <span class="text-xs font-bold text-emerald-500">${state.workoutHistory.length} Sessions • ${totalVol.toLocaleString()} kg</span>
+            </div>
+            <div class="h-44 relative"><canvas id="volChart"></canvas></div>
+          </div>
+
+          <div class="cult-card p-4 space-y-2">
+            <h3 class="font-display font-extrabold text-sm">Achievements (${prCount} PRs • ${state.workoutHistory.length} Workouts)</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
+              <div class="p-2.5 rounded-xl cult-card-alt ${state.workoutHistory.length >= 1 ? 'border-emerald-500/50' : 'opacity-50'}">🔥 First Session</div>
+              <div class="p-2.5 rounded-xl cult-card-alt ${state.workoutHistory.length >= 5 ? 'border-emerald-500/50' : 'opacity-50'}">💪 5 Workouts</div>
+              <div class="p-2.5 rounded-xl cult-card-alt ${prCount >= 3 ? 'border-emerald-500/50' : 'opacity-50'}">🏆 3 Lift PRs</div>
+              <div class="p-2.5 rounded-xl cult-card-alt ${totalVol >= 10000 ? 'border-emerald-500/50' : 'opacity-50'}">⚡ 10,000 kg Club</div>
+            </div>
+          </div>
+
+          <div class="cult-card p-4 space-y-2">
+            <h3 class="font-display font-extrabold text-sm">Logged Workouts</h3>
+            ${state.workoutHistory.length === 0 ? `<p class="text-xs text-muted text-center py-5">No workouts logged yet. Start your Gym PPL session!</p>` :
+              state.workoutHistory.map(w => `
+                <div class="p-3 rounded-xl cult-card-alt flex items-center justify-between gap-2">
+                  <div><p class="text-xs font-extrabold">${w.splitName}</p><p class="text-[11px] text-muted">${w.date} • ${formatTimer(w.durationSec)} • ${w.setsDone} sets • ${w.kcal} kcal</p></div>
+                  <div class="text-right"><p class="text-sm font-extrabold text-emerald-500">${(w.volumeKg || 0).toLocaleString()} kg</p>${w.prs && w.prs.length ? `<span class="text-[10px] font-bold text-amber-500">🏆 ${w.prs.length} PR</span>` : ''}</div>
+                </div>
+              `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function initVolumeChart() {
+      const ctx = document.getElementById('volChart');
+      if (!ctx) return;
+      const list = [...state.workoutHistory].reverse().slice(-10);
+      charts.vol = new Chart(ctx, {
+        type: 'bar',
+        data: { labels: list.length ? list.map(w => w.date.slice(5)) : ['No Logs'], datasets: [{ data: list.length ? list.map(w => w.volumeKg) : [0], backgroundColor: '#FF3278', borderRadius: 6 }] },
+        options: { responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { display: false } } }
+      });
+    }
+
+    /*************************************************************************
+     * 8. TAB 2: HOME DASHBOARD
+     *************************************************************************/
+    function ringSVG(pct, color, label, valText) {
+      const clamped = Math.min(100, Math.max(0, pct));
+      const offset = (163.36 * (1 - clamped / 100)).toFixed(1);
+      return `
+        <div class="flex flex-col items-center">
+          <div class="relative w-14 h-14 flex items-center justify-center">
+            <svg class="w-14 h-14 -rotate-90" viewBox="0 0 60 60">
+              <circle cx="30" cy="30" r="26" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="5.5"></circle>
+              <circle cx="30" cy="30" r="26" fill="none" stroke="${color}" stroke-width="5.5" stroke-dasharray="163.36" stroke-dashoffset="${offset}" stroke-linecap="round"></circle>
+            </svg>
+            <span class="absolute text-[10px] font-extrabold">${clamped}%</span>
+          </div>
+          <p class="text-[11px] font-extrabold mt-1">${valText}</p>
+          <p class="text-[10px] text-muted">${label}</p>
+        </div>
+      `;
+    }
+
+    function renderHomeOverview() {
+      const m = getMetrics();
+      const dayObj = PPL_DAYS.find(d => d.id === selectedDayId) || PPL_DAYS[0];
+      return `
+        <div class="photo-hero p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <img src="${PHOTOS.homeHero}" alt="Training" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('img-fallback')" class="photo-hero-img" />
+          <div class="photo-hero-overlay"></div>
+          <div class="relative z-10">
+            <span class="text-[10px] font-extrabold uppercase text-pink-300">Today’s Scheduled Split</span>
+            <h2 class="font-display font-extrabold text-xl mt-0.5">${dayObj.split}</h2>
+            <p class="text-xs text-slate-200">${dayObj.muscles} • ${dayObj.dur}</p>
+          </div>
+          <button onclick="switchHub('workout', 'gym')" class="relative z-10 btn-cult px-5 py-2.5 text-xs w-full sm:w-auto">Start Session →</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div onclick="switchHub('diet','builder')" class="photo-hero p-3.5 h-24 flex flex-col justify-end cursor-pointer">
+            <img src="${PHOTOS.dietHero}" alt="Veg Diet" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('img-fallback')" class="photo-hero-img" />
+            <div class="photo-hero-overlay"></div>
+            <div class="relative z-10"><span class="text-[10px] font-extrabold uppercase text-emerald-300">Veg Nutrition</span><p class="font-display font-extrabold text-sm">115g+ Protein Plan →</p></div>
+          </div>
+          <div onclick="quickAddHabit('water', 0.5)" class="photo-hero p-3.5 h-24 flex flex-col justify-end cursor-pointer">
+            <img src="${PHOTOS.hydration}" alt="Water" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('img-fallback')" class="photo-hero-img" />
+            <div class="photo-hero-overlay"></div>
+            <div class="relative z-10 flex items-end justify-between"><div><span class="text-[10px] font-extrabold uppercase text-sky-300">Water</span><p class="font-display font-extrabold text-sm">${m.todayHabit.water} / 3.0L</p></div><span class="px-2 py-0.5 rounded bg-sky-500 text-white text-[10px] font-bold">+0.5L</span></div>
+          </div>
+          <div onclick="quickAddHabit('steps', 1000)" class="photo-hero p-3.5 h-24 flex flex-col justify-end cursor-pointer">
+            <img src="${PHOTOS.steps}" alt="Steps" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('img-fallback')" class="photo-hero-img" />
+            <div class="photo-hero-overlay"></div>
+            <div class="relative z-10 flex items-end justify-between"><div><span class="text-[10px] font-extrabold uppercase text-amber-300">Steps</span><p class="font-display font-extrabold text-sm">${m.todayHabit.steps} / 8.5k</p></div><span class="px-2 py-0.5 rounded bg-amber-500 text-white text-[10px] font-bold">+1k</span></div>
+          </div>
+        </div>
+
+        <div class="cult-card p-4 space-y-3">
+          <div class="flex justify-between items-center">
+            <h3 class="font-display font-extrabold text-sm">Today’s Activity Rings</h3>
+            <span class="text-[11px] font-bold text-muted">BMI ${m.bmi} • ${m.curW} kg</span>
+          </div>
+          <div class="grid grid-cols-4 gap-2">
+            ${ringSVG(Math.round((m.todayCal.kcal / m.targetKcal) * 100), '#FF3278', 'Calories', `${m.todayCal.kcal}/${m.targetKcal}`)}
+            ${ringSVG(Math.round((m.todayCal.protein / m.targetPro) * 100), '#00C896', 'Protein', `${m.todayCal.protein}/${m.targetPro}g`)}
+            ${ringSVG(Math.round((m.todayHabit.water / 3.0) * 100), '#0EA5E9', 'Water', `${m.todayHabit.water}L`)}
+            ${ringSVG(Math.round((m.todayHabit.steps / 8500) * 100), '#F59E0B', 'Steps', `${m.todayHabit.steps}`)}
+          </div>
+        </div>
+
+        <div class="cult-card p-4">
+          <form onsubmit="quickLogWeight(event)" class="flex flex-wrap items-end gap-2">
+            <div class="flex-1 min-w-[110px]"><label class="text-[10px] font-bold text-muted uppercase">Morning Weight (kg)</label><input type="number" step="0.1" id="qWt" placeholder="${m.curW}" class="input-cult" required /></div>
+            <div class="flex-1 min-w-[110px]"><label class="text-[10px] font-bold text-muted uppercase">Waist (cm)</label><input type="number" step="0.5" id="qWaist" placeholder="85" class="input-cult" /></div>
+            <button type="submit" class="btn-emerald px-4 py-2.5 text-xs">Log Today</button>
+          </form>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="cult-card p-4"><h3 class="font-display font-extrabold text-sm mb-2">Weight Trend (kg)</h3><div class="h-44 relative"><canvas id="homeWeightChart"></canvas></div></div>
+          <div class="cult-card p-4"><h3 class="font-display font-extrabold text-sm mb-2">Calories Logged</h3><div class="h-44 relative"><canvas id="homeCalChart"></canvas></div></div>
+        </div>
+      `;
+    }
+
+    function quickAddHabit(field, delta) {
+      const t = todayISO();
+      let entry = state.dailyLogs.find(l => l.date === t);
+      if (!entry) { entry = { date: t, weight: 0, waist: 0, water: 0, sleep: 0, steps: 0 }; state.dailyLogs.unshift(entry); }
+      entry[field] = Number((Number(entry[field] || 0) + delta).toFixed(1));
+      scheduleSave(); renderApp();
+      showToast(`Added +${delta} ${field}!`, 'emerald');
+    }
+
+    function quickLogWeight(e) {
+      e.preventDefault();
+      const t = todayISO();
+      let entry = state.dailyLogs.find(l => l.date === t);
+      if (!entry) { entry = { date: t, weight: 0, waist: 0, water: 0, sleep: 0, steps: 0 }; state.dailyLogs.unshift(entry); }
+      entry.weight = Number(document.getElementById('qWt').value);
+      const w = document.getElementById('qWaist').value;
+      if (w) entry.waist = Number(w);
+      flushSaveNow(); renderApp();
+      showToast('Morning weight saved!', 'emerald');
+    }
+
+    function initHomeCharts() {
+      const wLogs = [...state.dailyLogs].filter(l => l.weight > 0).sort((a, b) => a.date.localeCompare(b.date)).slice(-10);
+      const wCtx = document.getElementById('homeWeightChart');
+      if (wCtx) {
+        charts.hw = new Chart(wCtx, {
+          type: 'line',
+          data: { labels: wLogs.length ? wLogs.map(l => l.date.slice(5)) : ['Start'], datasets: [{ data: wLogs.length ? wLogs.map(l => l.weight) : [state.profile.startWeight], borderColor: '#FF3278', backgroundColor: 'rgba(255,50,120,0.1)', fill: true, tension: 0.3 }] },
+          options: { responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { display: false } } }
+        });
+      }
+      const cLogs = [...state.calorieLogs].sort((a, b) => a.date.localeCompare(b.date)).slice(-10);
+      const cCtx = document.getElementById('homeCalChart');
+      if (cCtx) {
+        charts.hc = new Chart(cCtx, {
+          type: 'bar',
+          data: { labels: cLogs.length ? cLogs.map(c => c.date.slice(5)) : ['No Logs'], datasets: [{ data: cLogs.length ? cLogs.map(c => c.kcal) : [0], backgroundColor: '#00C896', borderRadius: 6 }] },
+          options: { responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { display: false } } }
+        });
+      }
+    }
+
+    function renderHomeJourney() {
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="cult-card p-4 space-y-3">
+            <h3 class="font-display font-extrabold text-sm">My Personal "Why"</h3>
+            <textarea id="jWhy" rows="4" class="input-cult" placeholder="Why are you transforming your health?">${state.journeyWhy || ''}</textarea>
+            <button onclick="state.journeyWhy=document.getElementById('jWhy').value; flushSaveNow(); showToast('Saved!','emerald');" class="btn-cult px-4 py-2 text-xs">Save Why</button>
+          </div>
+          <div class="cult-card p-4 space-y-3">
+            <h3 class="font-display font-extrabold text-sm">Daily Remarks &amp; Journal</h3>
+            <form onsubmit="addRemark(event)" class="flex gap-2">
+              <input type="text" id="remTxt" class="input-cult" placeholder="How did today's workout & diet feel?" required />
+              <button type="submit" class="btn-emerald px-4 text-xs">Add</button>
+            </form>
+            <div class="space-y-2 max-h-56 overflow-y-auto">
+              ${state.remarks.length === 0 ? `<p class="text-xs text-muted text-center py-4">No remarks yet.</p>` :
+                state.remarks.map(r => `<div class="p-2.5 rounded-xl cult-card-alt text-xs"><strong class="text-pink-500">${r.date}:</strong> ${r.text}</div>`).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    function addRemark(e) { e.preventDefault(); state.remarks.unshift({ date: todayISO(), text: document.getElementById('remTxt').value.trim() }); scheduleSave(); renderApp(); }
+
+    /*************************************************************************
+     * 9. TAB 3: DIET & NUTRITION
+     *************************************************************************/
+    function renderDietBuilder() {
+      const slots = [['earlyMorning', '1. Early Morning'], ['breakfast', '2. Breakfast'], ['midMorning', '3. Mid-Morning'], ['lunch', '4. Lunch'], ['eveningSnack', '5. Evening Snack'], ['dinner', '6. Dinner']];
+      let kcal = 0, pro = 0, fib = 0, sug = 0, salt = 0, cost = 0;
+      slots.forEach(([k]) => {
+        const it = MEAL_SLOTS[k].find(i => i.id === builderSlots[k]) || MEAL_SLOTS[k][0];
+        kcal += it.kcal; pro += it.pro; fib += it.fib; sug += it.sug; salt += it.salt; cost += it.cost;
+      });
+      return `
+        <div class="photo-hero p-5">
+          <img src="${PHOTOS.dietHero}" alt="Veg Nutrition" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('img-fallback')" class="photo-hero-img" />
+          <div class="photo-hero-overlay"></div>
+          <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase text-emerald-300">12 Full-Day Presets • 100% Veg</span>
+              <h2 class="font-display font-extrabold text-xl mt-0.5">Indian &amp; Gujarati Meal Builder</h2>
+            </div>
+            <select onchange="applyPreset(this.value)" class="px-3 py-2 rounded-xl bg-black/60 border border-white/20 text-white text-xs font-bold outline-none sm:w-64">${MEAL_PRESETS.map(p => `<option value="${p.id}" ${selectedPresetId === p.id ? 'selected' : ''} class="text-slate-900">${p.name}</option>`).join('')}</select>
+          </div>
+        </div>
+
+        <div class="cult-card p-4 space-y-3.5">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            ${slots.map(([k, lbl]) => {
+              const items = MEAL_SLOTS[k], cur = items.find(i => i.id === builderSlots[k]) || items[0];
+              return `
+                <div class="p-2.5 rounded-2xl cult-card-alt flex items-center gap-2.5">
+                  <img src="${getSlotPhoto(k)}" alt="${lbl}" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('img-fallback')" class="w-14 h-14 rounded-xl photo-thumb shrink-0" />
+                  <div class="flex-1 min-w-0 space-y-1">
+                    <div class="flex justify-between text-[11px] font-bold"><span class="text-pink-500">${lbl}</span><span class="text-muted">${cur.kcal} kcal • ${cur.pro}g P</span></div>
+                    <select onchange="builderSlots['${k}']=this.value; renderApp();" class="input-cult text-xs">${items.map(i => `<option value="${i.id}" ${i.id === cur.id ? 'selected' : ''}>${i.name}</option>`).join('')}</select>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <div class="cult-hero p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="grid grid-cols-4 gap-3 text-center w-full sm:w-auto">
+              <div><p class="text-[10px] text-slate-400">KCAL</p><p class="font-extrabold text-sm">${kcal}</p></div>
+              <div><p class="text-[10px] text-slate-400">PROTEIN</p><p class="font-extrabold text-sm text-emerald-400">${Math.round(pro)}g</p></div>
+              <div><p class="text-[10px] text-slate-400">FIBER</p><p class="font-extrabold text-sm text-sky-400">${Math.round(fib)}g</p></div>
+              <div><p class="text-[10px] text-slate-400">COST</p><p class="font-extrabold text-sm text-amber-400">₹${cost}</p></div>
+            </div>
+            <button onclick="logBuilderToday(${kcal},${Math.round(pro)},${Math.round(fib)},${Math.round(sug)},${salt.toFixed(1)})" class="btn-emerald px-5 py-2.5 text-xs w-full sm:w-auto">Log to Today ✓</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function applyPreset(id) { selectedPresetId = id; const p = MEAL_PRESETS.find(x => x.id === id); if (p) builderSlots = { ...p.slots }; renderApp(); }
+    function logBuilderToday(kcal, protein, fiber, sugar, salt) {
+      const t = todayISO(), idx = state.calorieLogs.findIndex(c => c.date === t);
+      const entry = { date: t, kcal, protein, fiber, sugar, salt: Number(salt) };
+      if (idx >= 0) state.calorieLogs[idx] = entry; else state.calorieLogs.unshift(entry);
+      flushSaveNow();
+      showToast(`Logged ${kcal} kcal & ${protein}g protein!`, 'emerald');
+    }
+
+    function renderDietRecipes() {
+      return `
+        <div class="space-y-4">
+          <div class="cult-card p-4 space-y-3">
+            <h2 class="font-display font-extrabold text-base">Budget Indian &amp; Gujarati Recipes (&lt; ₹45)</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              ${RECIPES_LIST.map(r => `
+                <div class="rounded-2xl cult-card-alt overflow-hidden flex items-center gap-2.5 p-2">
+                  <img src="${r.img}" alt="${r.name}" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('img-fallback')" class="w-14 h-14 rounded-xl photo-thumb shrink-0" />
+                  <div class="flex-1 min-w-0">
+                    <span class="text-[10px] font-extrabold text-pink-500">${r.cat} • ₹${r.cost}</span>
+                    <h4 class="font-bold text-xs truncate">${r.name}</h4>
+                    <p class="text-[11px] font-bold text-emerald-500">${r.pro}g P • <span class="text-muted font-normal">${r.kcal} kcal</span></p>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="cult-card p-4 space-y-2.5">
+            <h2 class="font-display font-extrabold text-base">Smart Gujarati &amp; Indian Swaps</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              ${SMART_SWAPS.map(([bad, good]) => `<div class="p-2.5 rounded-xl cult-card-alt"><span class="text-rose-500 line-through">${bad}</span><p class="font-bold text-emerald-500 mt-0.5">→ ${good}</p></div>`).join('')}
+            </div>
+          </div>
+
+          <div class="cult-card p-4 space-y-3">
+            <h2 class="font-display font-extrabold text-base">Veg Protein Shakes &amp; Detox Drinks</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              ${DRINKS_LIST.map(d => `
+                <div class="p-2.5 rounded-2xl cult-card-alt flex items-center gap-2.5">
+                  <img src="${d.img}" alt="${d.name}" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('img-fallback')" class="w-12 h-12 rounded-xl photo-thumb shrink-0" />
+                  <div class="min-w-0">
+                    <p class="text-[10px] font-bold text-amber-500">${d.timing} • ₹${d.cost}</p>
+                    <h4 class="font-bold text-xs truncate">${d.name}</h4>
+                    <p class="text-[11px] text-emerald-500 font-bold">${d.kcal} kcal • ${d.pro}g P</p>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDietTracker() {
+      const m = getMetrics();
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="cult-card p-4 space-y-3">
+            <h3 class="font-display font-extrabold text-sm">Log Daily Macros</h3>
+            <form onsubmit="saveMacroLog(event)" class="grid grid-cols-2 gap-2.5">
+              <input type="number" id="mKcal" placeholder="Calories (${m.targetKcal})" class="input-cult" required />
+              <input type="number" id="mPro" placeholder="Protein (${m.targetPro}g)" class="input-cult" required />
+              <input type="number" id="mFib" placeholder="Fiber (30g)" class="input-cult" value="30" />
+              <input type="number" id="mSug" placeholder="Sugar (g)" class="input-cult" value="5" />
+              <button type="submit" class="col-span-2 btn-cult py-2.5 text-xs">Save Today’s Macros</button>
+            </form>
+          </div>
+          <div class="cult-card p-4 space-y-3">
+            <h3 class="font-display font-extrabold text-sm">Festival Calorie-Banking Calculator</h3>
+            <p class="text-xs text-muted">Bank calories over 3 days before a wedding/festival feast:</p>
+            <input type="number" id="festKcal" value="900" oninput="document.getElementById('festOut').textContent='Save ' + Math.round((this.value||0)/3) + ' kcal/day for 3 days prior'" class="input-cult" />
+            <div id="festOut" class="p-3 rounded-xl bg-amber-500/15 text-amber-500 text-xs font-bold text-center">Save 300 kcal/day for 3 days prior</div>
+          </div>
+        </div>
+      `;
+    }
+    function saveMacroLog(e) { e.preventDefault(); logBuilderToday(Number(document.getElementById('mKcal').value), Number(document.getElementById('mPro').value), Number(document.getElementById('mFib').value || 0), Number(document.getElementById('mSug').value || 0), 4); renderApp(); }
+
+    /*************************************************************************
+     * 10. TAB 4: BUDGET & PANTRY OS
+     *************************************************************************/
+    function renderPantryShopping() {
+      const total = state.shoppingList.reduce((s, i) => s + Number(i.price || 0), 0);
+      const spent = state.shoppingList.filter(i => i.bought).reduce((s, i) => s + Number(i.price || 0), 0);
+      return `
+        <div class="space-y-4">
+          <div class="photo-hero p-5">
+            <img src="${PHOTOS.pantryHero}" alt="Groceries" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('img-fallback')" class="photo-hero-img" />
+            <div class="photo-hero-overlay"></div>
+            <div class="relative z-10 flex items-center justify-between">
+              <div><span class="text-[10px] font-extrabold uppercase text-amber-300">Monthly ₹3k–4k Veg Budget OS</span><h2 class="font-display font-extrabold text-xl mt-0.5">Weekly Smart Shopping Cart</h2></div>
+              <div class="text-right"><p class="text-[10px] text-slate-300">REMAINING</p><p class="font-display font-extrabold text-lg text-emerald-400">₹${total - spent}</p></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            ${[['Vegetables', PHOTOS.veggies], ['Dals & Lentils', PHOTOS.lentils], ['Paneer & Dairy', PHOTOS.dairy], ['Nuts & Seeds', PHOTOS.nuts]].map(([lbl, img]) => `
+              <div class="relative h-16 rounded-xl overflow-hidden bg-slate-900">
+                <img src="${img}" alt="${lbl}" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('img-fallback')" class="w-full h-full photo-thumb opacity-75" />
+                <div class="absolute inset-0 bg-gradient-to-t from-black/75 to-transparent flex items-end p-2"><span class="text-[11px] font-extrabold text-white">${lbl}</span></div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="cult-card p-4 space-y-2">
+            <div class="flex justify-between items-center mb-1"><h3 class="font-display font-extrabold text-sm">Weekly Veg Shopping List</h3><span class="text-xs font-bold text-emerald-500">Spent ₹${spent} / ₹${total}</span></div>
+            ${state.shoppingList.map((it, i) => `
+              <div class="flex items-center justify-between p-2 rounded-xl cult-card-alt">
+                <label class="flex items-center gap-2.5 text-xs cursor-pointer">
+                  <input type="checkbox" ${it.bought ? 'checked' : ''} onchange="state.shoppingList[${i}].bought=!state.shoppingList[${i}].bought; scheduleSave(); renderApp();" class="accent-emerald-500 w-4 h-4" />
+                  <span class="${it.bought ? 'line-through text-muted' : 'font-semibold'}">${it.name}</span>
+                </label>
+                <span class="text-xs font-extrabold">₹${it.price}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPantryInventory() {
+      return `
+        <div class="cult-card p-4 space-y-3">
+          <h3 class="font-display font-extrabold text-sm">Pantry Inventory OS (Linked to Auto-Reminders)</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${state.pantryList.map((p, i) => `
+              <div class="p-3 rounded-xl cult-card-alt flex items-center justify-between">
+                <span class="text-xs font-bold">${p.name} <span class="text-muted font-normal">(₹${p.cost})</span></span>
+                <select onchange="state.pantryList[${i}].status=this.value; scheduleSave(); renderApp();" class="text-xs font-bold rounded-lg px-2 py-1 bg-transparent border border-slate-400/30">
+                  <option value="In Stock" ${p.status === 'In Stock' ? 'selected' : ''}>In Stock</option>
+                  <option value="Low" ${p.status === 'Low' ? 'selected' : ''}>Low</option>
+                  <option value="Out" ${p.status === 'Out' ? 'selected' : ''}>Out</option>
+                </select>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderProteinCost() {
+      const ranked = PROTEIN_COSTS.map(p => ({ ...p, per10g: ((p.priceKg / (p.pro100 * 10)) * 10).toFixed(1) })).sort((a, b) => a.per10g - b.per10g);
+      return `
+        <div class="cult-card p-4 space-y-2.5">
+          <h3 class="font-display font-extrabold text-sm">Veg Protein Cost Ranking (₹ per 10g Protein)</h3>
+          ${ranked.map((p, i) => `
+            <div class="p-2.5 rounded-xl cult-card-alt flex items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2.5">
+                <img src="${p.img}" alt="${p.name}" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('img-fallback')" class="w-10 h-10 rounded-lg photo-thumb shrink-0" />
+                <span class="font-bold">${i + 1}. ${p.name} <span class="text-muted font-normal">(${p.pro100}g/100g)</span></span>
+              </div>
+              <span class="font-extrabold text-emerald-500 shrink-0">₹${p.per10g} / 10g P</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    /*************************************************************************
+     * 11. TAB 5: LABS & HABITS
+     *************************************************************************/
+    function renderLabsCalc() {
+      const m = getMetrics();
+      return `
+        <div class="space-y-4">
+          <div class="photo-hero p-5">
+            <img src="${PHOTOS.labsHero}" alt="Labs" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('img-fallback')" class="photo-hero-img" />
+            <div class="photo-hero-overlay"></div>
+            <div class="relative z-10"><span class="text-[10px] font-extrabold uppercase text-sky-300">Body Science &amp; Biomarkers</span><h2 class="font-display font-extrabold text-xl mt-0.5">Body Composition &amp; Metabolic Labs</h2></div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="cult-card p-4 space-y-3">
+              <h3 class="font-display font-extrabold text-sm">Live Body &amp; Macro Targets</h3>
+              <div class="grid grid-cols-2 gap-2 text-center">
+                <div class="p-3 rounded-xl cult-card-alt"><p class="text-[10px] text-muted">BMI</p><p class="font-extrabold text-lg">${m.bmi}</p></div>
+                <div class="p-3 rounded-xl cult-card-alt"><p class="text-[10px] text-muted">BMR / TDEE</p><p class="font-extrabold text-base">${m.bmr} / ${m.tdee}</p></div>
+                <div class="p-3 rounded-xl cult-card-alt"><p class="text-[10px] text-muted">DAILY KCAL</p><p class="font-extrabold text-lg text-pink-500">${m.targetKcal}</p></div>
+                <div class="p-3 rounded-xl cult-card-alt"><p class="text-[10px] text-muted">PROTEIN GOAL</p><p class="font-extrabold text-lg text-emerald-500">${m.targetPro}g</p></div>
+              </div>
+            </div>
+            <div class="cult-card p-4 space-y-3">
+              <h3 class="font-display font-extrabold text-sm">90-Day Fat-Loss Simulator</h3>
+              <label class="text-xs font-bold">Daily Deficit: <span id="simVal" class="text-pink-500">500 kcal</span></label>
+              <input type="range" min="200" max="800" step="50" value="500" oninput="document.getElementById('simVal').textContent=this.value+' kcal'; document.getElementById('sim90').textContent=(${m.curW}-(this.value*90/7700)).toFixed(1)+' kg';" class="w-full accent-pink-500" />
+              <div class="p-3 rounded-xl cult-card-alt text-center"><p class="text-[10px] text-muted">PROJECTED 90-DAY WEIGHT</p><p id="sim90" class="font-display font-extrabold text-xl text-emerald-500">${(m.curW - (500 * 90 / 7700)).toFixed(1)} kg</p></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLabsClinical() {
+      const fields = [['hba1c', 'HbA1c (<5.7%)'], ['b12', 'Vit B12 (300-900)'], ['vitD', 'Vit D3 (30-80)'], ['ferritin', 'Ferritin (30-300)'], ['ldl', 'LDL (<100)'], ['hdl', 'HDL (>45)'], ['tsh', 'TSH (0.5-4.5)']];
+      return `
+        <div class="cult-card p-4 space-y-3">
+          <h3 class="font-display font-extrabold text-sm">Vegetarian Bloodwork Lab</h3>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            ${fields.map(([k, lbl]) => `<div class="p-2.5 rounded-xl cult-card-alt"><label class="text-[10px] font-bold text-muted">${lbl}</label><input type="text" value="${state.labResults[k] || ''}" oninput="state.labResults['${k}']=this.value; scheduleSave();" placeholder="Enter value" class="input-cult mt-1 py-1 text-xs font-bold" /></div>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLabsSupps() {
+      const activeCost = state.supplements.filter(s => s.active).reduce((sum, s) => sum + s.cost, 0);
+      return `
+        <div class="space-y-4">
+          <div class="photo-hero p-5">
+            <img src="${PHOTOS.suppsHero}" alt="Supplements" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('img-fallback')" class="photo-hero-img" />
+            <div class="photo-hero-overlay"></div>
+            <div class="relative z-10 flex items-center justify-between">
+              <div><span class="text-[10px] font-extrabold uppercase text-emerald-300">Essential Veg Stack</span><h2 class="font-display font-extrabold text-xl mt-0.5">Supplements &amp; Refill Tracker</h2></div>
+              <span class="px-3 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-extrabold">₹${activeCost}/mo</span>
+            </div>
+          </div>
+          <div class="cult-card p-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${state.supplements.map((s, i) => `
+              <div class="p-2.5 rounded-xl cult-card-alt flex items-center justify-between gap-2">
+                <label class="flex items-center gap-2 text-xs cursor-pointer">
+                  <input type="checkbox" ${s.active ? 'checked' : ''} onchange="state.supplements[${i}].active=!state.supplements[${i}].active; scheduleSave(); renderApp();" class="accent-pink-500 w-4 h-4 shrink-0" />
+                  <img src="${PHOTOS.supps}" alt="${s.name}" loading="lazy" decoding="async" onerror="this.onerror=null;this.classList.add('img-fallback')" class="w-10 h-10 rounded-lg photo-thumb shrink-0" />
+                  <div><p class="font-bold">${s.name}</p><p class="text-[10px] text-muted">${s.dose} • ₹${s.cost}</p></div>
+                </label>
+                <input type="number" value="${s.daysLeft}" oninput="state.supplements[${i}].daysLeft=Number(this.value); scheduleSave();" class="w-12 py-1 text-center text-xs font-bold rounded-lg bg-transparent border border-slate-400/30" />
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLabsSettings() {
+      return `
+        <div class="cult-card p-4 space-y-4">
+          <h3 class="font-display font-extrabold text-base">Workout Alarm &amp; JSON Backup</h3>
+          <div class="p-3.5 rounded-2xl cult-card-alt flex items-center justify-between">
+            <div><p class="text-xs font-bold">Daily Workout Alarm</p><p class="text-[11px] text-muted">Reminder time</p></div>
+            <div class="flex items-center gap-2">
+              <input type="time" value="${state.workoutAlarm.time}" onchange="state.workoutAlarm.time=this.value; scheduleSave();" class="input-cult w-28 py-1 text-xs" />
+              <button onclick="state.workoutAlarm.enabled=!state.workoutAlarm.enabled; scheduleSave(); renderApp();" class="px-3 py-1.5 rounded-lg text-xs font-bold ${state.workoutAlarm.enabled ? 'bg-emerald-500 text-white' : 'cult-card text-muted'}">${state.workoutAlarm.enabled ? 'ON' : 'OFF'}</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button onclick="exportJSON()" class="btn-cult py-3 text-xs">Download JSON Backup</button>
+            <label class="btn-emerald py-3 text-xs text-center cursor-pointer">Import JSON Backup<input type="file" accept=".json" onchange="importJSON(event)" class="hidden" /></label>
+          </div>
+        </div>
+      `;
+    }
+
+    function exportJSON() {
+      const a = document.createElement('a');
+      a.href = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(state, null, 2));
+      a.download = `CultVegOS_Backup_${todayISO()}.json`;
+      a.click();
+      showToast('Backup downloaded!', 'emerald');
+    }
+
+    function importJSON(e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (data && data.profile) {
+            state = { ...getDefaultState(), ...data };
+            state.session.loggedIn = true;
+            flushSaveNow();
+            showAppShell();
+            showToast('Backup restored!', 'emerald');
+          }
+        } catch { showToast('Invalid JSON file.', 'amber'); }
+      };
+      r.readAsText(f);
+    }
+
+    /*************************************************************************
+     * 12. STARTUP
+     *************************************************************************/
+    window.onload = function () { bootApp(); };
+  </script>
+<script>
+// Script for the starter page. It does nothing if the button isn't there.
+const button = document.getElementById('greet');
+const message = document.getElementById('message');
+let clicks = 0;
+
+if (button && message) {
+  button.addEventListener('click', () => {
+    clicks += 1;
+    message.textContent = `Hello! You clicked ${clicks} time${clicks === 1 ? '' : 's'}.`;
+    console.log('Button clicked', clicks);
+  });
+}
+
+</script>
+</body>
+</html>
+```
+
